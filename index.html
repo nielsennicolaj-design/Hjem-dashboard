@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hjemmet</title>
+<style>
+  :root {
+    --bg: #111418; --card: #1c2128; --card-on: #2b3a2f; --text: #e8eaed; --muted: #8b949e;
+    --accent: #f5b942; --ok: #4caf50; --warn: #e5534b; --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  header { display: flex; align-items: baseline; justify-content: space-between; padding: 20px 24px 8px; gap: 12px; flex-wrap: wrap; }
+  #clock { font-size: 2.6rem; font-weight: 600; letter-spacing: -1px; }
+  #date { color: var(--muted); font-size: 1rem; }
+  .toolbar { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: .85rem; }
+  button.link { background: none; border: 1px solid #30363d; color: var(--muted); border-radius: 8px; padding: 6px 10px; cursor: pointer; font: inherit; }
+  button.link:hover { color: var(--text); }
+  main { padding: 8px 24px 32px; }
+  h2 { font-size: 1rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin: 24px 0 10px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+  .tile { background: var(--card); border-radius: var(--radius); padding: 14px 16px; min-height: 110px; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid transparent; transition: background .2s; user-select: none; }
+  .tile.clickable { cursor: pointer; }
+  .tile.clickable:active { transform: scale(.98); }
+  .tile.on { background: var(--card-on); border-color: #3d5a43; }
+  .tile.alert { border-color: var(--warn); }
+  .tile .name { font-size: .95rem; font-weight: 500; line-height: 1.25; }
+  .tile .icon { font-size: 1.5rem; }
+  .tile .value { font-size: 1.5rem; font-weight: 600; }
+  .tile .sub { color: var(--muted); font-size: .8rem; margin-top: 2px; }
+  .tile input[type=range] { width: 100%; accent-color: var(--accent); margin-top: 6px; }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  #setup { max-width: 560px; margin: 40px auto; background: var(--card); padding: 24px; border-radius: var(--radius); }
+  #setup h1 { margin-top: 0; font-size: 1.4rem; }
+  #setup ol { color: var(--muted); padding-left: 20px; line-height: 1.6; }
+  #setup a { color: var(--accent); }
+  #setup input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #30363d; background: var(--bg); color: var(--text); font: inherit; margin: 8px 0 12px; }
+  #setup button { background: var(--accent); color: #111; border: 0; border-radius: 10px; padding: 12px 18px; font: inherit; font-weight: 600; cursor: pointer; }
+  #msg { margin: 12px 24px; padding: 12px 16px; border-radius: 10px; background: #3a1d1d; color: #ffb4ab; display: none; white-space: pre-line; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<section id="setup" class="hidden">
+  <h1>Forbind til SmartThings</h1>
+  <ol>
+    <li>Gå til <a href="https://account.smartthings.com/tokens" target="_blank" rel="noopener">account.smartthings.com/tokens</a> og log ind med din Samsung-konto.</li>
+    <li>Vælg <b>Generate new token</b>. Giv det et navn, fx "Dashboard".</li>
+    <li>Sæt flueben ved <b>Devices</b> (List, See, Control) og <b>Locations</b> (See).</li>
+    <li>Kopiér tokenet og indsæt det herunder.</li>
+  </ol>
+  <p style="color:var(--muted);font-size:.9rem">Tokenet gemmes kun i denne browser. Nye SmartThings-tokens udløber efter 24 timer, så du bliver bedt om et nyt, når det sker.</p>
+  <input id="tokenInput" type="password" placeholder="Indsæt token her" autocomplete="off">
+  <button id="saveToken">Gem og vis dashboard</button>
+</section>
+
+<div id="app" class="hidden">
+  <header>
+    <div>
+      <div id="clock">--:--</div>
+      <div id="date"></div>
+    </div>
+    <div class="toolbar">
+      <span id="updated"></span>
+      <button class="link" id="refreshBtn">Opdater</button>
+      <button class="link" id="logoutBtn">Skift token</button>
+    </div>
+  </header>
+  <div id="msg"></div>
+  <main id="rooms"></main>
+</div>
+
+<script>
+const API = "https://api.smartthings.com/v1";
+const REFRESH_MS = 30000;
+let token = localStorage.getItem("st_token") || "";
+let devices = [];          // device list
+let statuses = {};         // deviceId -> status (main component)
+let roomNames = {};        // roomId -> name
+let timer = null;
+
+const $ = (id) => document.getElementById(id);
+
+function showMsg(text) { const m = $("msg"); m.textContent = text; m.style.display = text ? "block" : "none"; }
+
+async function api(path, opts = {}) {
+  const res = await fetch(API + path, {
+    ...opts,
+    headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json", ...(opts.headers || {}) }
+  });
+  if (res.status === 401) { const e = new Error("unauthorized"); e.code = 401; throw e; }
+  if (res.status === 403) throw new Error(`SmartThings afviste adgang (403) til ${path}.\nTjek at tokenet har flueben ved Devices (List, See, Control) og Locations (See).`);
+  if (!res.ok) throw new Error(`SmartThings svarede ${res.status} på ${path}`);
+  return res.status === 204 ? null : res.json();
+}
+
+async function getAll(path) {
+  let out = [], url = path;
+  while (url) {
+    const data = await api(url);
+    out = out.concat(data.items || []);
+    const next = data._links && data._links.next && data._links.next.href;
+    url = next ? next.replace(API, "") : null;
+  }
+  return out;
+}
+
+function caps(d) {
+  const main = (d.components || []).find(c => c.id === "main") || (d.components || [])[0];
+  return new Set((main ? main.capabilities : []).map(c => c.id));
+}
+const val = (st, cap, attr) => st && st[cap] && st[cap][attr] ? st[cap][attr].value : undefined;
+const unit = (st, cap, attr) => st && st[cap] && st[cap][attr] ? st[cap][attr].unit : "";
+
+async function loadStructure() {
+  let locations = [];
+  try { locations = await getAll("/locations"); } catch (e) { if (e.code === 401 || !/^SmartThings/.test(e.message || "")) throw e; }
+  roomNames = {};
+  for (const loc of locations) {
+    try {
+      const rooms = await getAll(`/locations/${loc.locationId}/rooms`);
+      rooms.forEach(r => roomNames[r.roomId] = r.name);
+    } catch (e) { if (e.code === 401) throw e; }
+  }
+  devices = await getAll("/devices");
+}
+
+async function loadStatuses() {
+  await Promise.all(devices.map(async d => {
+    try {
+      const s = await api(`/devices/${d.deviceId}/components/main/status`);
+      statuses[d.deviceId] = s;
+    } catch (e) { if (e.code === 401) throw e; }
+  }));
+}
+
+async function command(deviceId, capability, cmd, args = []) {
+  await api(`/devices/${deviceId}/commands`, {
+    method: "POST",
+    body: JSON.stringify({ commands: [{ component: "main", capability, command: cmd, arguments: args }] })
+  });
+  setTimeout(refreshStatuses, 800);
+}
+
+function tileFor(d) {
+  const c = caps(d), st = statuses[d.deviceId] || {};
+  const name = d.label || d.name;
+  const el = document.createElement("div");
+  el.className = "tile";
+  let icon = "🔌", value = "", sub = "";
+
+  if (c.has("switch")) {
+    const on = val(st, "switch", "switch") === "on";
+    icon = c.has("switchLevel") || c.has("colorControl") || c.has("colorTemperature") ? "💡" : "🔌";
+    value = on ? "Tændt" : "Slukket";
+    if (on) el.classList.add("on");
+    el.classList.add("clickable");
+    el.addEventListener("click", (ev) => {
+      if (ev.target.tagName === "INPUT") return;
+      command(d.deviceId, "switch", on ? "off" : "on");
+      el.classList.toggle("on");
+    });
+  }
+  if (c.has("temperatureMeasurement")) {
+    const t = val(st, "temperatureMeasurement", "temperature");
+    if (t !== undefined) { if (!c.has("switch")) { icon = "🌡️"; value = `${Math.round(t * 10) / 10}°`; } else sub += `${t}° `; }
+  }
+  if (c.has("relativeHumidityMeasurement")) {
+    const h = val(st, "relativeHumidityMeasurement", "humidity");
+    if (h !== undefined) sub += `${Math.round(h)}% fugt `;
+  }
+  if (c.has("contactSensor")) {
+    const open = val(st, "contactSensor", "contact") === "open";
+    icon = open ? "🚪" : "🔒"; value = open ? "Åben" : "Lukket";
+    if (open) el.classList.add("alert");
+  }
+  if (c.has("motionSensor")) {
+    const m = val(st, "motionSensor", "motion") === "active";
+    if (!c.has("contactSensor")) { icon = "🚶"; value = m ? "Bevægelse" : "Rolig"; }
+    if (m) el.classList.add("on");
+  }
+  if (c.has("waterSensor") && val(st, "waterSensor", "water") === "wet") {
+    icon = "💧"; value = "VAND!"; el.classList.add("alert");
+  }
+  if (c.has("lock")) {
+    const l = val(st, "lock", "lock");
+    icon = l === "locked" ? "🔒" : "🔓"; value = l === "locked" ? "Låst" : "Ulåst";
+  }
+  if (c.has("powerMeter")) {
+    const p = val(st, "powerMeter", "power");
+    if (p !== undefined) sub += `${Math.round(p)} ${unit(st, "powerMeter", "power") || "W"} `;
+  }
+  if (c.has("battery")) {
+    const b = val(st, "battery", "battery");
+    if (b !== undefined) { sub += `🔋${b}%`; if (b < 15) el.classList.add("alert"); }
+  }
+  if (!value && !sub) { value = "–"; }
+
+  el.innerHTML = `<div class="top"><div class="name"></div><div class="icon">${icon}</div></div>
+                  <div><div class="value">${value}</div><div class="sub">${sub.trim()}</div></div>`;
+  el.querySelector(".name").textContent = name;
+
+  if (c.has("switchLevel")) {
+    const lvl = val(st, "switchLevel", "level") ?? 0;
+    const r = document.createElement("input");
+    r.type = "range"; r.min = 1; r.max = 100; r.value = lvl;
+    r.addEventListener("change", () => command(d.deviceId, "switchLevel", "setLevel", [Number(r.value)]));
+    el.appendChild(r);
+  }
+  return el;
+}
+
+function render() {
+  const groups = {};
+  for (const d of devices) {
+    const room = roomNames[d.roomId] || "Uden rum";
+    (groups[room] = groups[room] || []).push(d);
+  }
+  const container = $("rooms");
+  container.innerHTML = "";
+  Object.keys(groups).sort((a, b) => a === "Uden rum" ? 1 : b === "Uden rum" ? -1 : a.localeCompare(b, "da")).forEach(room => {
+    const h = document.createElement("h2"); h.textContent = room; container.appendChild(h);
+    const g = document.createElement("div"); g.className = "grid";
+    groups[room].sort((a, b) => (a.label || a.name).localeCompare(b.label || b.name, "da")).forEach(d => g.appendChild(tileFor(d)));
+    container.appendChild(g);
+  });
+  $("updated").textContent = "Opdateret " + new Date().toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
+}
+
+function handleError(e) {
+  if (e.code === 401) {
+    localStorage.removeItem("st_token"); token = "";
+    showSetup("Dit token er udløbet eller forkert. Lav et nyt og indsæt det.");
+    return;
+  }
+  if (e instanceof TypeError || /load failed|failed to fetch|networkerror/i.test(e.message || "")) {
+    showMsg("Kunne ikke kontakte SmartThings fra browseren (" + e.message + ").\n" +
+      (location.protocol === "file:" ? "Siden er åbnet som lokal fil. " : "") +
+      "Siden skal åbnes fra en rigtig webadresse (https://...) i Safari eller Chrome. Forhåndsvisninger i apps og filer gemt på telefonen må ikke kontakte SmartThings.");
+  } else showMsg(e.message || String(e));
+}
+
+async function refreshStatuses() {
+  try { await loadStatuses(); showMsg(""); render(); } catch (e) { handleError(e); }
+}
+
+async function start() {
+  $("setup").classList.add("hidden"); $("app").classList.remove("hidden");
+  showMsg(""); $("rooms").innerHTML = '<p style="color:var(--muted)">Henter enheder…</p>';
+  try {
+    await loadStructure(); await loadStatuses(); render();
+    clearInterval(timer); timer = setInterval(refreshStatuses, REFRESH_MS);
+  } catch (e) { handleError(e); }
+}
+
+function showSetup(note) {
+  clearInterval(timer);
+  $("app").classList.add("hidden"); $("setup").classList.remove("hidden");
+  if (note) { const p = $("setup").querySelector("p"); p.textContent = note; p.style.color = "#ffb4ab"; }
+}
+
+function tick() {
+  const n = new Date();
+  $("clock").textContent = n.toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
+  $("date").textContent = n.toLocaleDateString("da-DK", { weekday: "long", day: "numeric", month: "long" });
+}
+
+$("saveToken").addEventListener("click", () => {
+  const t = $("tokenInput").value.trim();
+  if (!t) return;
+  token = t; localStorage.setItem("st_token", t); $("tokenInput").value = ""; start();
+});
+$("tokenInput").addEventListener("keydown", e => { if (e.key === "Enter") $("saveToken").click(); });
+$("refreshBtn").addEventListener("click", start);
+$("logoutBtn").addEventListener("click", () => { localStorage.removeItem("st_token"); token = ""; showSetup(); });
+
+tick(); setInterval(tick, 10000);
+token ? start() : showSetup();
+</script>
+</body>
+</html>
