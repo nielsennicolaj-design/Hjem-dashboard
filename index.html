@@ -29,6 +29,18 @@
   #floorPanel .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; border-top: 1px solid #262c33; }
   #floorPanel .actions { margin-top: 14px; display: flex; gap: 8px; }
   #floorPanel .actions button { background: var(--accent); color: #111; border: 0; border-radius: 8px; padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+  #cal { padding: 4px 24px 8px; }
+  #cal .days { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  #cal .day { background: var(--card); border-radius: 12px; padding: 10px 12px; min-height: 80px; }
+  #cal .day.today { border: 1px solid var(--accent); }
+  #cal .day h3 { margin: 0 0 6px; font-size: .85rem; color: var(--muted); font-weight: 600; text-transform: capitalize; }
+  #cal .day.today h3 { color: var(--accent); }
+  #cal .ev { font-size: .9rem; line-height: 1.3; margin: 4px 0; }
+  #cal .ev b { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; margin-right: 4px; }
+  #cal .none { color: #555d66; font-size: .85rem; }
+  #calPanel { margin: 12px 24px; background: var(--card); border-radius: var(--radius); padding: 18px; }
+  #calPanel input { width: 100%; background: var(--bg); color: var(--text); border: 1px solid #30363d; border-radius: 8px; padding: 10px; font: inherit; margin: 6px 0 12px; }
+  #calPanel button { background: var(--accent); color: #111; border: 0; border-radius: 8px; padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer; }
   h2 { font-size: 1rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin: 24px 0 10px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
   .tile { background: var(--card); border-radius: var(--radius); padding: 14px 16px; min-height: 110px; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid transparent; transition: background .2s; user-select: none; }
@@ -76,11 +88,18 @@
     <div class="toolbar">
       <span id="updated"></span>
       <button class="link" id="refreshBtn">Opdater</button>
+      <button class="link" id="calBtn">Kalender</button>
       <button class="link" id="floorsBtn">Etager</button>
       <button class="link" id="logoutBtn">Skift token</button>
     </div>
   </header>
   <div id="msg"></div>
+  <section id="calPanel" class="hidden">
+    <label for="calUrl" style="color:var(--muted);font-size:.9rem">Webadresse til kalender-scriptet (slutter med ?key=...)</label>
+    <input id="calUrl" placeholder="https://script.google.com/macros/s/.../exec?key=..." autocomplete="off">
+    <button id="calSave">Gem</button>
+  </section>
+  <section id="cal" class="hidden"><h2 id="calTitle">Kalender</h2><div class="days" id="calDays"></div></section>
   <section id="floorPanel" class="hidden">
     <label for="floorList">Etager i rækkefølge, adskilt med komma</label>
     <input id="floorList" placeholder="Kælder, Stueetage, 1. sal">
@@ -358,6 +377,56 @@ $("saveToken").addEventListener("click", () => {
 $("tokenInput").addEventListener("keydown", e => { if (e.key === "Enter") $("saveToken").click(); });
 $("refreshBtn").addEventListener("click", start);
 $("logoutBtn").addEventListener("click", () => { localStorage.removeItem("st_token"); token = ""; showSetup(); });
+
+
+// ---------- Kalender ----------
+let calUrl = localStorage.getItem("cal_url") || "";
+let calTimer = null;
+const CAL_DAYS = 7;
+
+function esc(t) { const d = document.createElement("div"); d.textContent = t; return d.innerHTML; }
+
+async function loadCalendar() {
+  if (!calUrl) { $("cal").classList.add("hidden"); return; }
+  $("cal").classList.remove("hidden");
+  try {
+    const res = await fetch(calUrl);
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    renderCalendar(data);
+  } catch (e) {
+    $("calDays").innerHTML = '<div class="none">Kunne ikke hente kalenderen (' + esc(e.message || String(e)) + ')</div>';
+  }
+}
+
+function renderCalendar(data) {
+  $("calTitle").textContent = data.name || "Kalender";
+  const events = (data.events || []).map(e => ({ ...e, s: new Date(e.start), e: new Date(e.end) }));
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const html = [];
+  for (let i = 0; i < CAL_DAYS; i++) {
+    const ds = new Date(today); ds.setDate(today.getDate() + i);
+    const de = new Date(ds); de.setDate(ds.getDate() + 1);
+    const label = i === 0 ? "I dag" : i === 1 ? "I morgen" : ds.toLocaleDateString("da-DK", { weekday: "long", day: "numeric", month: "short" });
+    const evs = events.filter(e => e.s < de && e.e > ds).sort((a, b) => (b.allDay - a.allDay) || (a.s - b.s));
+    const items = evs.map(e => {
+      const time = e.allDay ? "Hele dagen" : e.s.toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
+      return '<div class="ev"><b>' + time + '</b>' + esc(e.title || "(uden titel)") + '</div>';
+    }).join("") || '<div class="none">Intet</div>';
+    html.push('<div class="day' + (i === 0 ? ' today' : '') + '"><h3>' + esc(label) + '</h3>' + items + '</div>');
+  }
+  $("calDays").innerHTML = html.join("");
+}
+
+$("calBtn").addEventListener("click", () => { $("calUrl").value = calUrl; $("calPanel").classList.toggle("hidden"); });
+$("calSave").addEventListener("click", () => {
+  calUrl = $("calUrl").value.trim();
+  calUrl ? localStorage.setItem("cal_url", calUrl) : localStorage.removeItem("cal_url");
+  $("calPanel").classList.add("hidden");
+  loadCalendar();
+});
+loadCalendar();
+calTimer = setInterval(loadCalendar, 10 * 60 * 1000);
 
 tick(); setInterval(tick, 10000);
 token ? start() : showSetup();
