@@ -18,6 +18,17 @@
   button.link { background: none; border: 1px solid #30363d; color: var(--muted); border-radius: 8px; padding: 6px 10px; cursor: pointer; font: inherit; }
   button.link:hover { color: var(--text); }
   main { padding: 8px 24px 32px; }
+  h1.floor { font-size: 1.5rem; font-weight: 600; margin: 28px 0 0; padding-bottom: 6px; border-bottom: 1px solid #30363d; }
+  .tabs { display: flex; gap: 8px; padding: 4px 24px 0; overflow-x: auto; }
+  .tabs button { background: var(--card); color: var(--muted); border: 1px solid #30363d; border-radius: 999px; padding: 8px 16px; font: inherit; cursor: pointer; white-space: nowrap; }
+  .tabs button.active { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 600; }
+  #floorPanel { margin: 12px 24px; background: var(--card); border-radius: var(--radius); padding: 18px; }
+  #floorPanel label { display: block; color: var(--muted); font-size: .9rem; margin-bottom: 6px; }
+  #floorPanel input, #floorPanel select { background: var(--bg); color: var(--text); border: 1px solid #30363d; border-radius: 8px; padding: 8px 10px; font: inherit; }
+  #floorPanel input { width: 100%; margin-bottom: 14px; }
+  #floorPanel .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; border-top: 1px solid #262c33; }
+  #floorPanel .actions { margin-top: 14px; display: flex; gap: 8px; }
+  #floorPanel .actions button { background: var(--accent); color: #111; border: 0; border-radius: 8px; padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer; }
   h2 { font-size: 1rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin: 24px 0 10px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
   .tile { background: var(--card); border-radius: var(--radius); padding: 14px 16px; min-height: 110px; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid transparent; transition: background .2s; user-select: none; }
@@ -65,10 +76,18 @@
     <div class="toolbar">
       <span id="updated"></span>
       <button class="link" id="refreshBtn">Opdater</button>
+      <button class="link" id="floorsBtn">Etager</button>
       <button class="link" id="logoutBtn">Skift token</button>
     </div>
   </header>
   <div id="msg"></div>
+  <section id="floorPanel" class="hidden">
+    <label for="floorList">Etager i rækkefølge, adskilt med komma</label>
+    <input id="floorList" placeholder="Kælder, Stueetage, 1. sal">
+    <div id="roomRows"></div>
+    <div class="actions"><button id="floorSave">Gem</button><button class="link" id="floorCancel">Luk</button></div>
+  </section>
+  <nav class="tabs" id="tabs"></nav>
   <main id="rooms"></main>
 </div>
 
@@ -212,22 +231,86 @@ function tileFor(d) {
   return el;
 }
 
+function loadJSON(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }
+let floorOrder = loadJSON("st_floor_order", []);   // ["Kælder","Stueetage","1. sal"]
+let floorMap = loadJSON("st_floor_map", {});        // roomName -> floor
+let activeFloor = localStorage.getItem("st_active_floor") || "Alle";
+const NO_FLOOR = "Uden etage", NO_ROOM = "Uden rum";
+
+function sortRooms(a, b) { return a === NO_ROOM ? 1 : b === NO_ROOM ? -1 : a.localeCompare(b, "da"); }
+
 function render() {
-  const groups = {};
+  const floors = {};   // floor -> room -> devices
   for (const d of devices) {
-    const room = roomNames[d.roomId] || "Uden rum";
-    (groups[room] = groups[room] || []).push(d);
+    const room = roomNames[d.roomId] || NO_ROOM;
+    const floor = floorOrder.includes(floorMap[room]) ? floorMap[room] : NO_FLOOR;
+    ((floors[floor] = floors[floor] || {})[room] = floors[floor][room] || []).push(d);
   }
-  const container = $("rooms");
-  container.innerHTML = "";
-  Object.keys(groups).sort((a, b) => a === "Uden rum" ? 1 : b === "Uden rum" ? -1 : a.localeCompare(b, "da")).forEach(room => {
-    const h = document.createElement("h2"); h.textContent = room; container.appendChild(h);
-    const g = document.createElement("div"); g.className = "grid";
-    groups[room].sort((a, b) => (a.label || a.name).localeCompare(b.label || b.name, "da")).forEach(d => g.appendChild(tileFor(d)));
-    container.appendChild(g);
+  const floorNames = [...floorOrder.filter(f => floors[f]), ...(floors[NO_FLOOR] ? [NO_FLOOR] : [])];
+  if (activeFloor !== "Alle" && !floorNames.includes(activeFloor)) activeFloor = "Alle";
+
+  const tabs = $("tabs"); tabs.innerHTML = "";
+  if (floorNames.length > 1) {
+    ["Alle", ...floorNames].forEach(f => {
+      const b = document.createElement("button"); b.textContent = f;
+      if (f === activeFloor) b.className = "active";
+      b.addEventListener("click", () => { activeFloor = f; localStorage.setItem("st_active_floor", f); render(); });
+      tabs.appendChild(b);
+    });
+  }
+
+  const container = $("rooms"); container.innerHTML = "";
+  const showHeadings = floorNames.length > 1 && activeFloor === "Alle";
+  floorNames.filter(f => activeFloor === "Alle" || f === activeFloor).forEach(floor => {
+    if (showHeadings) { const h1 = document.createElement("h1"); h1.className = "floor"; h1.textContent = floor; container.appendChild(h1); }
+    Object.keys(floors[floor]).sort(sortRooms).forEach(room => {
+      const h = document.createElement("h2"); h.textContent = room; container.appendChild(h);
+      const g = document.createElement("div"); g.className = "grid";
+      floors[floor][room].sort((a, b) => (a.label || a.name).localeCompare(b.label || b.name, "da")).forEach(d => g.appendChild(tileFor(d)));
+      container.appendChild(g);
+    });
   });
   $("updated").textContent = "Opdateret " + new Date().toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
 }
+
+function allRooms() {
+  const set = new Set(devices.map(d => roomNames[d.roomId] || NO_ROOM));
+  return [...set].sort(sortRooms);
+}
+
+function buildRoomRows(order) {
+  const rows = $("roomRows"); rows.innerHTML = "";
+  allRooms().forEach(room => {
+    const row = document.createElement("div"); row.className = "row";
+    const name = document.createElement("span"); name.textContent = room;
+    const sel = document.createElement("select"); sel.dataset.room = room;
+    ["", ...order].forEach(f => { const o = document.createElement("option"); o.value = f; o.textContent = f || "– vælg etage –"; sel.appendChild(o); });
+    sel.value = order.includes(floorMap[room]) ? floorMap[room] : "";
+    row.append(name, sel); rows.appendChild(row);
+  });
+}
+
+function parseFloors() { return $("floorList").value.split(",").map(x => x.trim()).filter(Boolean); }
+
+$("floorsBtn").addEventListener("click", () => {
+  const p = $("floorPanel");
+  if (!p.classList.contains("hidden")) { p.classList.add("hidden"); return; }
+  $("floorList").value = floorOrder.join(", ");
+  buildRoomRows(floorOrder); p.classList.remove("hidden");
+});
+$("floorList").addEventListener("change", () => {
+  // keep current selections while rebuilding the dropdowns
+  document.querySelectorAll("#roomRows select").forEach(s => { if (s.value) floorMap[s.dataset.room] = s.value; });
+  buildRoomRows(parseFloors());
+});
+$("floorSave").addEventListener("click", () => {
+  floorOrder = parseFloors();
+  document.querySelectorAll("#roomRows select").forEach(s => { if (s.value) floorMap[s.dataset.room] = s.value; else delete floorMap[s.dataset.room]; });
+  localStorage.setItem("st_floor_order", JSON.stringify(floorOrder));
+  localStorage.setItem("st_floor_map", JSON.stringify(floorMap));
+  $("floorPanel").classList.add("hidden"); render();
+});
+$("floorCancel").addEventListener("click", () => $("floorPanel").classList.add("hidden"));
 
 function handleError(e) {
   if (e.code === 401) {
