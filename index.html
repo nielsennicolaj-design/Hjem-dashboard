@@ -112,7 +112,7 @@
       <span id="updated"></span>
       <button class="link" id="refreshBtn">Opdater</button>
       <button class="link" id="viewBtn">Liste</button>
-      <button class="link" id="mapBtn">Kobl rum</button>
+      <button class="link" id="mapBtn">Kobl enheder</button>
       <button class="link" id="calBtn">Kalender</button>
       <button class="link" id="floorsBtn">Etager</button>
       <button class="link" id="logoutBtn">Skift token</button>
@@ -132,7 +132,7 @@
     <div class="actions"><button id="floorSave">Gem</button><button class="link" id="floorCancel">Luk</button></div>
   </section>
   <section id="mapPanel" class="hidden">
-    <div style="color:var(--muted);font-size:.9rem;margin-bottom:8px">Vælg hvilket SmartThings-rum der hører til hvert rum på plantegningen.</div>
+    <div style="color:var(--muted);font-size:.9rem;margin-bottom:8px">Alle dine enheder. Vælg hvilket rum på plantegningen hver enhed står i, og tryk Gem.</div>
     <div id="mapRows"></div>
     <div class="actions"><button id="mapSave">Gem</button><button class="link" id="mapCancel">Luk</button></div>
   </section>
@@ -504,10 +504,14 @@ function autoMap() {
   return m;
 }
 
-function roomDevices(planId) {
-  const rid = (planMap || {})[planId];
-  return rid ? devices.filter(d => d.roomId === rid) : [];
+let devMap = loadJSON("st_dev_map", {});   // deviceId -> planRoomId ("" = ikke på plantegningen)
+
+function planRoomFor(d) {
+  if (d.deviceId in devMap) return devMap[d.deviceId];
+  const m = planMap || {};
+  return Object.keys(m).find(pid => m[pid] === d.roomId) || "";
 }
+function roomDevices(planId) { return devices.filter(d => planRoomFor(d) === planId); }
 
 function roomSummary(devs) {
   let lightsOn = 0, lights = 0, temps = [], alert = false, motion = false;
@@ -578,7 +582,7 @@ function renderRoomDetail() {
   const h = document.createElement("h2"); h.textContent = r.name + " · " + r.floor; box.appendChild(h);
   if (!devs.length) {
     const p = document.createElement("p"); p.style.color = "var(--muted)";
-    p.textContent = (planMap || {})[selRoom] ? "Ingen enheder i dette rum." : "Rummet er ikke koblet til et SmartThings-rum endnu. Tryk på “Kobl rum” øverst.";
+    p.textContent = "Ingen enheder i dette rum endnu. Tryk på “Kobl enheder” øverst for at placere dem.";
     box.appendChild(p); return;
   }
   const switches = devs.filter(d => caps(d).has("switch"));
@@ -612,21 +616,28 @@ $("mapBtn").addEventListener("click", () => {
   if (!p.classList.contains("hidden")) { p.classList.add("hidden"); return; }
   if (!planMap) planMap = autoMap();
   const rows = $("mapRows"); rows.innerHTML = "";
-  const opts = Object.entries(roomNames).sort((a, b) => a[1].localeCompare(b[1], "da"));
-  PLAN.forEach(f => f.rooms.forEach(r => {
-    const row = document.createElement("div"); row.className = "row";
-    const n = document.createElement("span"); n.textContent = f.floor + ": " + r.name;
-    const sel = document.createElement("select"); sel.dataset.plan = r.id;
-    [["", "– ingen –"], ...opts].forEach(([id, name]) => { const o = document.createElement("option"); o.value = id; o.textContent = name; sel.appendChild(o); });
-    sel.value = planMap[r.id] || "";
-    row.append(n, sel); rows.appendChild(row);
-  }));
+  const planOpts = [["", "– ikke på plantegningen –"], ...PLAN.flatMap(f => f.rooms.map(r => [r.id, f.floor + ": " + r.name]))];
+  const groups = {};
+  devices.forEach(d => { const rn = roomNames[d.roomId] || NO_ROOM; (groups[rn] = groups[rn] || []).push(d); });
+  Object.keys(groups).sort(sortRooms).forEach(rn => {
+    const h = document.createElement("div"); h.textContent = rn + " (SmartThings)";
+    h.style.cssText = "color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;margin:14px 0 4px";
+    rows.appendChild(h);
+    groups[rn].sort((a, b) => (a.label || a.name).localeCompare(b.label || b.name, "da")).forEach(d => {
+      const row = document.createElement("div"); row.className = "row";
+      const n = document.createElement("span"); n.textContent = d.label || d.name;
+      const sel = document.createElement("select"); sel.dataset.dev = d.deviceId;
+      planOpts.forEach(([id, name]) => { const o = document.createElement("option"); o.value = id; o.textContent = name; sel.appendChild(o); });
+      sel.value = planRoomFor(d);
+      row.append(n, sel); rows.appendChild(row);
+    });
+  });
+  if (!devices.length) rows.innerHTML = '<p style="color:var(--muted)">Ingen enheder fundet endnu.</p>';
   p.classList.remove("hidden");
 });
 $("mapSave").addEventListener("click", () => {
-  planMap = {};
-  document.querySelectorAll("#mapRows select").forEach(s => { if (s.value) planMap[s.dataset.plan] = s.value; });
-  localStorage.setItem("st_plan_map", JSON.stringify(planMap));
+  document.querySelectorAll("#mapRows select").forEach(s => { devMap[s.dataset.dev] = s.value; });
+  localStorage.setItem("st_dev_map", JSON.stringify(devMap));
   $("mapPanel").classList.add("hidden"); render();
 });
 $("mapCancel").addEventListener("click", () => $("mapPanel").classList.add("hidden"));
