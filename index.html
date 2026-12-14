@@ -41,6 +41,29 @@
   #calPanel { margin: 12px 24px; background: var(--card); border-radius: var(--radius); padding: 18px; }
   #calPanel input { width: 100%; background: var(--bg); color: var(--text); border: 1px solid #30363d; border-radius: 8px; padding: 10px; font: inherit; margin: 6px 0 12px; }
   #calPanel button { background: var(--accent); color: #111; border: 0; border-radius: 8px; padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+  #plan { padding: 8px 24px 24px; }
+  #plan .floors { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+  #plan h3 { margin: 0 0 8px; font-size: 1rem; color: var(--muted); font-weight: 600; }
+  #plan svg { width: 100%; height: auto; display: block; background: #0b0d10; border-radius: 12px; }
+  #plan .room rect, #plan .room polygon { fill: #161b22; stroke: #e8eaed; stroke-width: 6; cursor: pointer; transition: fill .3s; }
+  #plan .room.lit rect, #plan .room.lit polygon { fill: #4a3b12; }
+  #plan .room.alert rect, #plan .room.alert polygon { stroke: var(--warn); }
+  #plan .room.sel rect, #plan .room.sel polygon { fill: #24364a; }
+  #plan .room.lit.sel rect, #plan .room.lit.sel polygon { fill: #6b5418; }
+  #plan .room.outside rect { fill: #0f1317; stroke-dasharray: 10 8; stroke-width: 3; }
+  #plan .room text { fill: #e8eaed; font-size: 22px; font-weight: 600; text-anchor: middle; pointer-events: none; }
+  #plan .room text.info { fill: #c9d1d9; font-size: 18px; font-weight: 400; }
+  #plan .room.lit text.info { fill: var(--accent); }
+  #plan .stairs line { stroke: #6e7681; stroke-width: 2; }
+  #roomDetail { margin-top: 18px; }
+  #roomDetail h2 { margin-top: 0; }
+  #roomDetail .actions { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  #roomDetail .actions button { background: var(--card); color: var(--text); border: 1px solid #30363d; border-radius: 10px; padding: 10px 14px; font: inherit; cursor: pointer; }
+  #mapPanel { margin: 12px 24px; background: var(--card); border-radius: var(--radius); padding: 18px; }
+  #mapPanel .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; border-top: 1px solid #262c33; }
+  #mapPanel select { background: var(--bg); color: var(--text); border: 1px solid #30363d; border-radius: 8px; padding: 8px 10px; font: inherit; }
+  #mapPanel .actions { margin-top: 14px; display: flex; gap: 8px; }
+  #mapPanel .actions button { background: var(--accent); color: #111; border: 0; border-radius: 8px; padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer; }
   h2 { font-size: 1rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin: 24px 0 10px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
   .tile { background: var(--card); border-radius: var(--radius); padding: 14px 16px; min-height: 110px; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid transparent; transition: background .2s; user-select: none; }
@@ -88,6 +111,8 @@
     <div class="toolbar">
       <span id="updated"></span>
       <button class="link" id="refreshBtn">Opdater</button>
+      <button class="link" id="viewBtn">Liste</button>
+      <button class="link" id="mapBtn">Kobl rum</button>
       <button class="link" id="calBtn">Kalender</button>
       <button class="link" id="floorsBtn">Etager</button>
       <button class="link" id="logoutBtn">Skift token</button>
@@ -105,6 +130,15 @@
     <input id="floorList" placeholder="Kælder, Stueetage, 1. sal">
     <div id="roomRows"></div>
     <div class="actions"><button id="floorSave">Gem</button><button class="link" id="floorCancel">Luk</button></div>
+  </section>
+  <section id="mapPanel" class="hidden">
+    <div style="color:var(--muted);font-size:.9rem;margin-bottom:8px">Vælg hvilket SmartThings-rum der hører til hvert rum på plantegningen.</div>
+    <div id="mapRows"></div>
+    <div class="actions"><button id="mapSave">Gem</button><button class="link" id="mapCancel">Luk</button></div>
+  </section>
+  <section id="plan" class="hidden">
+    <div class="floors" id="planFloors"></div>
+    <div id="roomDetail"></div>
   </section>
   <nav class="tabs" id="tabs"></nav>
   <main id="rooms"></main>
@@ -289,6 +323,7 @@ function render() {
       container.appendChild(g);
     });
   });
+  if (view === "plan") renderPlan();
   $("updated").textContent = "Opdateret " + new Date().toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
 }
 
@@ -427,6 +462,175 @@ $("calSave").addEventListener("click", () => {
 });
 loadCalendar();
 calTimer = setInterval(loadCalendar, 10 * 60 * 1000);
+
+
+// ---------- Plantegning ----------
+// Koordinater aftegnet fra husets plantegning (kælder og stueplan).
+const PLAN = [
+  { floor: "Kælder", vb: "100 30 480 940", rooms: [
+    { id: "k-pejsestue", name: "Pejsestue", r: [120, 45, 238, 365] },
+    { id: "k-vaskerum", name: "Vaskerum", r: [358, 45, 207, 265] },
+    { id: "k-gang", name: "Gang", r: [358, 310, 207, 458], c: [420, 680] },
+    { id: "k-vaerelse1", name: "Værelse", r: [120, 410, 238, 178] },
+    { id: "k-vaerelse2", name: "Værelse", r: [120, 588, 238, 180] },
+    { id: "k-vaerelse3", name: "Værelse", r: [120, 768, 295, 182] },
+    { id: "k-bad", name: "Bad", r: [415, 768, 150, 182] }
+  ], stairs: [492, 435, 65, 170] },
+  { floor: "Stueetage", vb: "605 30 575 940", rooms: [
+    { id: "s-altan", name: "Altan", r: [620, 45, 108, 905], outside: true },
+    { id: "s-stue", name: "Stue", r: [730, 45, 435, 360] },
+    { id: "s-koekken", name: "Køkken", r: [730, 405, 228, 172] },
+    { id: "s-entre", name: "Entré", p: "958,405 1092,405 1092,605 1165,605 1165,680 1060,680 1060,778 920,778 920,680 958,680", c: [1010, 520] },
+    { id: "s-vaerelse", name: "Værelse", r: [730, 577, 190, 201] },
+    { id: "s-wc", name: "WC", r: [1060, 680, 105, 98] },
+    { id: "s-sovevaerelse", name: "Soveværelse", r: [730, 778, 300, 172] },
+    { id: "s-bad", name: "Bad", r: [1030, 778, 135, 172] }
+  ], stairs: [1092, 405, 73, 200] }
+];
+let planMap = loadJSON("st_plan_map", null);   // planRoomId -> SmartThings roomId
+let view = localStorage.getItem("st_view") || "plan";
+let selRoom = null;
+
+const norm = t => (t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zæøå0-9]/g, "");
+
+function autoMap() {
+  // Første gang: match plantegningens rum med SmartThings-rum med samme navn.
+  const used = new Set(), m = {};
+  const st = Object.entries(roomNames);
+  PLAN.forEach(f => f.rooms.forEach(r => {
+    const hit = st.find(([id, n]) => !used.has(id) && norm(n) === norm(r.name)) || st.find(([id, n]) => !used.has(id) && norm(n).startsWith(norm(r.name)));
+    if (hit) { m[r.id] = hit[0]; used.add(hit[0]); }
+  }));
+  return m;
+}
+
+function roomDevices(planId) {
+  const rid = (planMap || {})[planId];
+  return rid ? devices.filter(d => d.roomId === rid) : [];
+}
+
+function roomSummary(devs) {
+  let lightsOn = 0, lights = 0, temps = [], alert = false, motion = false;
+  devs.forEach(d => {
+    const c = caps(d), st = statuses[d.deviceId] || {};
+    if (c.has("switch")) { lights++; if (val(st, "switch", "switch") === "on") lightsOn++; }
+    const t = val(st, "temperatureMeasurement", "temperature"); if (t !== undefined && c.has("temperatureMeasurement")) temps.push(t);
+    if (val(st, "contactSensor", "contact") === "open" || val(st, "waterSensor", "water") === "wet") alert = true;
+    if (val(st, "motionSensor", "motion") === "active") motion = true;
+  });
+  const temp = temps.length ? Math.round(temps.reduce((a, b) => a + b, 0) / temps.length * 10) / 10 : null;
+  return { lightsOn, lights, temp, alert, motion };
+}
+
+function renderPlan() {
+  if (!planMap) { planMap = autoMap(); }
+  const NS = "http://www.w3.org/2000/svg";
+  const wrap = $("planFloors"); wrap.innerHTML = "";
+  PLAN.forEach(f => {
+    const box = document.createElement("div");
+    const h = document.createElement("h3"); h.textContent = f.floor; box.appendChild(h);
+    const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", f.vb);
+    f.rooms.forEach(r => {
+      const g = document.createElementNS(NS, "g"); g.setAttribute("class", "room");
+      let shape, cx, cy;
+      if (r.r) {
+        shape = document.createElementNS(NS, "rect");
+        const [x, y, w, hh] = r.r; shape.setAttribute("x", x); shape.setAttribute("y", y); shape.setAttribute("width", w); shape.setAttribute("height", hh);
+        cx = x + w / 2; cy = y + hh / 2;
+        if (r.c) [cx, cy] = r.c;
+      } else { shape = document.createElementNS(NS, "polygon"); shape.setAttribute("points", r.p); [cx, cy] = r.c; }
+      g.appendChild(shape);
+      const sum = roomSummary(roomDevices(r.id));
+      if (sum.lightsOn) g.classList.add("lit");
+      if (sum.alert) g.classList.add("alert");
+      if (r.outside) g.classList.add("outside");
+      if (selRoom === r.id) g.classList.add("sel");
+      const t1 = document.createElementNS(NS, "text"); t1.setAttribute("x", cx); t1.setAttribute("y", cy - 6);
+      t1.textContent = r.name; if (r.outside) t1.setAttribute("transform", `rotate(-90 ${cx} ${cy - 6})`);
+      g.appendChild(t1);
+      const info = [];
+      if (sum.temp !== null) info.push(sum.temp + "°");
+      if (sum.lights) info.push("💡" + sum.lightsOn + "/" + sum.lights);
+      if (sum.motion) info.push("🚶");
+      if (sum.alert) info.push("⚠️");
+      if (info.length && !r.outside) {
+        const t2 = document.createElementNS(NS, "text"); t2.setAttribute("class", "info"); t2.setAttribute("x", cx); t2.setAttribute("y", cy + 22);
+        t2.textContent = info.join("  "); g.appendChild(t2);
+      }
+      g.addEventListener("click", () => { selRoom = selRoom === r.id ? null : r.id; renderPlan(); });
+      svg.appendChild(g);
+    });
+    if (f.stairs) {
+      const [x, y, w, hh] = f.stairs, sg = document.createElementNS(NS, "g"); sg.setAttribute("class", "stairs");
+      for (let yy = y + 14; yy < y + hh; yy += 16) { const l = document.createElementNS(NS, "line"); l.setAttribute("x1", x); l.setAttribute("x2", x + w); l.setAttribute("y1", yy); l.setAttribute("y2", yy); sg.appendChild(l); }
+      svg.appendChild(sg);
+    }
+    box.appendChild(svg); wrap.appendChild(box);
+  });
+  renderRoomDetail();
+}
+
+function renderRoomDetail() {
+  const box = $("roomDetail"); box.innerHTML = "";
+  if (!selRoom) { box.innerHTML = '<p style="color:var(--muted)">Tryk på et rum for at se og styre enhederne.</p>'; return; }
+  const r = PLAN.flatMap(f => f.rooms.map(x => ({ ...x, floor: f.floor }))).find(x => x.id === selRoom);
+  const devs = roomDevices(selRoom);
+  const h = document.createElement("h2"); h.textContent = r.name + " · " + r.floor; box.appendChild(h);
+  if (!devs.length) {
+    const p = document.createElement("p"); p.style.color = "var(--muted)";
+    p.textContent = (planMap || {})[selRoom] ? "Ingen enheder i dette rum." : "Rummet er ikke koblet til et SmartThings-rum endnu. Tryk på “Kobl rum” øverst.";
+    box.appendChild(p); return;
+  }
+  const switches = devs.filter(d => caps(d).has("switch"));
+  if (switches.length > 1) {
+    const a = document.createElement("div"); a.className = "actions";
+    [["Tænd alt", "on"], ["Sluk alt", "off"]].forEach(([label, cmd]) => {
+      const b = document.createElement("button"); b.textContent = label;
+      b.addEventListener("click", () => switches.forEach(d => command(d.deviceId, "switch", cmd)));
+      a.appendChild(b);
+    });
+    box.appendChild(a);
+  }
+  const g = document.createElement("div"); g.className = "grid";
+  devs.sort((a, b) => (a.label || a.name).localeCompare(b.label || b.name, "da")).forEach(d => g.appendChild(tileFor(d)));
+  box.appendChild(g);
+}
+
+function applyView() {
+  const plan = view === "plan";
+  $("plan").classList.toggle("hidden", !plan);
+  $("tabs").classList.toggle("hidden", plan);
+  $("rooms").classList.toggle("hidden", plan);
+  $("floorsBtn").classList.toggle("hidden", plan);
+  $("mapBtn").classList.toggle("hidden", !plan);
+  $("viewBtn").textContent = plan ? "Liste" : "Plantegning";
+}
+$("viewBtn").addEventListener("click", () => { view = view === "plan" ? "list" : "plan"; localStorage.setItem("st_view", view); applyView(); render(); });
+
+$("mapBtn").addEventListener("click", () => {
+  const p = $("mapPanel");
+  if (!p.classList.contains("hidden")) { p.classList.add("hidden"); return; }
+  if (!planMap) planMap = autoMap();
+  const rows = $("mapRows"); rows.innerHTML = "";
+  const opts = Object.entries(roomNames).sort((a, b) => a[1].localeCompare(b[1], "da"));
+  PLAN.forEach(f => f.rooms.forEach(r => {
+    const row = document.createElement("div"); row.className = "row";
+    const n = document.createElement("span"); n.textContent = f.floor + ": " + r.name;
+    const sel = document.createElement("select"); sel.dataset.plan = r.id;
+    [["", "– ingen –"], ...opts].forEach(([id, name]) => { const o = document.createElement("option"); o.value = id; o.textContent = name; sel.appendChild(o); });
+    sel.value = planMap[r.id] || "";
+    row.append(n, sel); rows.appendChild(row);
+  }));
+  p.classList.remove("hidden");
+});
+$("mapSave").addEventListener("click", () => {
+  planMap = {};
+  document.querySelectorAll("#mapRows select").forEach(s => { if (s.value) planMap[s.dataset.plan] = s.value; });
+  localStorage.setItem("st_plan_map", JSON.stringify(planMap));
+  $("mapPanel").classList.add("hidden"); render();
+});
+$("mapCancel").addEventListener("click", () => $("mapPanel").classList.add("hidden"));
+applyView();
 
 tick(); setInterval(tick, 10000);
 token ? start() : showSetup();
