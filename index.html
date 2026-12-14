@@ -44,6 +44,7 @@
   #plan { padding: 8px 24px 24px; }
   #plan .floors { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
   #plan h3 { margin: 0 0 8px; font-size: 1rem; color: var(--muted); font-weight: 600; }
+  #plan svg, #plan .zone { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
   #plan svg { width: 100%; height: auto; display: block; background: #0b0d10; border-radius: 12px; }
   #plan .room rect, #plan .room polygon { fill: #161b22; stroke: #e8eaed; stroke-width: 6; cursor: pointer; transition: fill .3s; }
   #plan .room.lit rect, #plan .room.lit polygon { fill: #4a3b12; }
@@ -538,6 +539,33 @@ function roomSummary(devs) {
   return { lightsOn, lights, temp, alert, motion };
 }
 
+function showRoom(id) { selRoom = selRoom === id ? null : id; renderPlan(); if (selRoom) $("roomDetail").scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+
+function toggleRoom(id) {
+  const sw = roomDevices(id).filter(d => caps(d).has("switch"));
+  if (!sw.length) { showRoom(id); return; }   // ingen lys: vis enhederne i stedet
+  const anyOn = sw.some(d => val(statuses[d.deviceId], "switch", "switch") === "on");
+  const cmd = anyOn ? "off" : "on";
+  sw.forEach(d => {
+    const st = statuses[d.deviceId] = statuses[d.deviceId] || {};
+    st.switch = { switch: { value: cmd } };      // vis ændringen med det samme
+    command(d.deviceId, "switch", cmd).catch(handleError);
+  });
+  renderPlan();
+}
+
+function bindRoomPress(el, id) {
+  let timer = null, long = false;
+  const start = () => { long = false; timer = setTimeout(() => { long = true; showRoom(id); }, 550); };
+  const cancel = () => clearTimeout(timer);
+  el.addEventListener("pointerdown", start);
+  el.addEventListener("pointerup", cancel);
+  el.addEventListener("pointerleave", cancel);
+  el.addEventListener("pointercancel", cancel);
+  el.addEventListener("contextmenu", e => e.preventDefault());
+  el.addEventListener("click", () => { if (!long) toggleRoom(id); });
+}
+
 function renderPlan() {
   if (!planMap) { planMap = autoMap(); }
   const NS = "http://www.w3.org/2000/svg";
@@ -573,7 +601,7 @@ function renderPlan() {
         const t2 = document.createElementNS(NS, "text"); t2.setAttribute("class", "info"); t2.setAttribute("x", cx); t2.setAttribute("y", cy + 22);
         t2.textContent = info.join("  "); g.appendChild(t2);
       }
-      g.addEventListener("click", () => { selRoom = selRoom === r.id ? null : r.id; renderPlan(); });
+      bindRoomPress(g, r.id);
       svg.appendChild(g);
     });
     if (f.stairs) {
@@ -597,7 +625,7 @@ function renderPlan() {
         if (sum.alert) info.push("⚠️");
         b.innerHTML = "<b></b><span></span>";
         b.querySelector("b").textContent = r.name; b.querySelector("span").textContent = info.join("  ");
-        b.addEventListener("click", () => { selRoom = selRoom === r.id ? null : r.id; renderPlan(); });
+        bindRoomPress(b, r.id);
         row.appendChild(b);
       });
       box.appendChild(row);
@@ -609,7 +637,7 @@ function renderPlan() {
 
 function renderRoomDetail() {
   const box = $("roomDetail"); box.innerHTML = "";
-  if (!selRoom) { box.innerHTML = '<p style="color:var(--muted)">Tryk på et rum for at se og styre enhederne.</p>'; return; }
+  if (!selRoom) { box.innerHTML = '<p style="color:var(--muted)">Tryk på et rum for at tænde eller slukke alt lys i rummet. Hold fingeren på et rum for at se og styre de enkelte enheder.</p>'; return; }
   const r = PLAN.flatMap(f => allZones(f).map(x => ({ ...x, floor: f.floor }))).find(x => x.id === selRoom);
   const devs = roomDevices(selRoom);
   const h = document.createElement("h2"); h.textContent = r.name + " · " + r.floor; box.appendChild(h);
