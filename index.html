@@ -55,6 +55,13 @@
   #plan .room text.info { fill: #c9d1d9; font-size: 18px; font-weight: 400; }
   #plan .room.lit text.info { fill: var(--accent); }
   #plan .stairs line { stroke: #6e7681; stroke-width: 2; }
+  #plan .zones { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+  #plan .zone { flex: 1 1 120px; background: #161b22; color: var(--text); border: 3px solid #e8eaed; border-radius: 10px; padding: 12px; font: inherit; cursor: pointer; text-align: center; display: flex; flex-direction: column; gap: 4px; }
+  #plan .zone b { font-weight: 600; }
+  #plan .zone span { color: #c9d1d9; font-size: .85rem; min-height: 1em; }
+  #plan .zone.lit { background: #4a3b12; } #plan .zone.lit span { color: var(--accent); }
+  #plan .zone.sel { background: #24364a; } #plan .zone.lit.sel { background: #6b5418; }
+  #plan .zone.alert { border-color: var(--warn); }
   #roomDetail { margin-top: 18px; }
   #roomDetail h2 { margin-top: 0; }
   #roomDetail .actions { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
@@ -475,7 +482,9 @@ const PLAN = [
     { id: "k-vaerelse2", name: "Værelse", r: [120, 588, 238, 180] },
     { id: "k-vaerelse3", name: "Værelse", r: [120, 768, 295, 182] },
     { id: "k-bad", name: "Bad", r: [415, 768, 150, 182] }
-  ], stairs: [492, 435, 65, 170] },
+  ], stairs: [492, 435, 65, 170], extra: [
+    { id: "k-terrasse", name: "Terrasse" }
+  ] },
   { floor: "Stueetage", vb: "605 30 575 940", rooms: [
     { id: "s-altan", name: "Altan", r: [620, 45, 108, 905], outside: true },
     { id: "s-stue", name: "Stue", r: [730, 45, 435, 360] },
@@ -485,8 +494,12 @@ const PLAN = [
     { id: "s-wc", name: "WC", r: [1060, 680, 105, 98] },
     { id: "s-sovevaerelse", name: "Soveværelse", r: [730, 778, 300, 172] },
     { id: "s-bad", name: "Bad", r: [1030, 778, 135, 172] }
-  ], stairs: [1092, 405, 73, 200] }
+  ], stairs: [1092, 405, 73, 200], extra: [
+    { id: "s-spisebord", name: "Spisebord" },
+    { id: "s-alkove", name: "Alkove" }
+  ] }
 ];
+const allZones = f => [...f.rooms, ...(f.extra || [])];
 let planMap = loadJSON("st_plan_map", null);   // planRoomId -> SmartThings roomId
 let view = localStorage.getItem("st_view") || "plan";
 let selRoom = null;
@@ -497,7 +510,7 @@ function autoMap() {
   // Første gang: match plantegningens rum med SmartThings-rum med samme navn.
   const used = new Set(), m = {};
   const st = Object.entries(roomNames);
-  PLAN.forEach(f => f.rooms.forEach(r => {
+  PLAN.forEach(f => allZones(f).forEach(r => {
     const hit = st.find(([id, n]) => !used.has(id) && norm(n) === norm(r.name)) || st.find(([id, n]) => !used.has(id) && norm(n).startsWith(norm(r.name)));
     if (hit) { m[r.id] = hit[0]; used.add(hit[0]); }
   }));
@@ -569,7 +582,28 @@ function renderPlan() {
       for (let yy = y + 14; yy < y + hh; yy += 16) { const l = document.createElementNS(NS, "line"); l.setAttribute("x1", x); l.setAttribute("x2", x + w); l.setAttribute("y1", yy); l.setAttribute("y2", yy); sg.appendChild(l); }
       svg.appendChild(sg);
     }
-    box.appendChild(svg); wrap.appendChild(box);
+    box.appendChild(svg);
+    if (f.extra && f.extra.length) {
+      const row = document.createElement("div"); row.className = "zones";
+      f.extra.forEach(r => {
+        const sum = roomSummary(roomDevices(r.id));
+        const b = document.createElement("button"); b.className = "zone";
+        if (sum.lightsOn) b.classList.add("lit");
+        if (sum.alert) b.classList.add("alert");
+        if (selRoom === r.id) b.classList.add("sel");
+        const info = [];
+        if (sum.temp !== null) info.push(sum.temp + "°");
+        if (sum.lights) info.push("💡" + sum.lightsOn + "/" + sum.lights);
+        if (sum.motion) info.push("🚶");
+        if (sum.alert) info.push("⚠️");
+        b.innerHTML = "<b></b><span></span>";
+        b.querySelector("b").textContent = r.name; b.querySelector("span").textContent = info.join("  ");
+        b.addEventListener("click", () => { selRoom = selRoom === r.id ? null : r.id; renderPlan(); });
+        row.appendChild(b);
+      });
+      box.appendChild(row);
+    }
+    wrap.appendChild(box);
   });
   renderRoomDetail();
 }
@@ -577,7 +611,7 @@ function renderPlan() {
 function renderRoomDetail() {
   const box = $("roomDetail"); box.innerHTML = "";
   if (!selRoom) { box.innerHTML = '<p style="color:var(--muted)">Tryk på et rum for at se og styre enhederne.</p>'; return; }
-  const r = PLAN.flatMap(f => f.rooms.map(x => ({ ...x, floor: f.floor }))).find(x => x.id === selRoom);
+  const r = PLAN.flatMap(f => allZones(f).map(x => ({ ...x, floor: f.floor }))).find(x => x.id === selRoom);
   const devs = roomDevices(selRoom);
   const h = document.createElement("h2"); h.textContent = r.name + " · " + r.floor; box.appendChild(h);
   if (!devs.length) {
@@ -616,7 +650,7 @@ $("mapBtn").addEventListener("click", () => {
   if (!p.classList.contains("hidden")) { p.classList.add("hidden"); return; }
   if (!planMap) planMap = autoMap();
   const rows = $("mapRows"); rows.innerHTML = "";
-  const planOpts = [["", "– ikke på plantegningen –"], ...PLAN.flatMap(f => f.rooms.map(r => [r.id, f.floor + ": " + r.name]))];
+  const planOpts = [["", "– ikke på plantegningen –"], ...PLAN.flatMap(f => allZones(f).map(r => [r.id, f.floor + ": " + r.name]))];
   const groups = {};
   devices.forEach(d => { const rn = roomNames[d.roomId] || NO_ROOM; (groups[rn] = groups[rn] || []).push(d); });
   Object.keys(groups).sort(sortRooms).forEach(rn => {
