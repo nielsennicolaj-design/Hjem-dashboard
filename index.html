@@ -490,14 +490,13 @@ const PLAN = [
     { id: "s-spisebord", name: "Spisebord", r: [730, 45, 228, 360] },
     { id: "s-stue", name: "Stue", r: [958, 45, 207, 360] },
     { id: "s-koekken", name: "Køkken", r: [730, 405, 228, 172] },
-    { id: "s-entre", name: "Entré", p: "958,405 1092,405 1092,605 1165,605 1165,680 1060,680 1060,778 920,778 920,680 958,680", c: [1010, 520] },
+    { id: "s-entre", name: "Entré", p: "958,405 1092,405 1092,605 1165,605 1165,680 958,680", c: [1025, 530] },
+    { id: "s-alkove", name: "Alkove", r: [920, 680, 140, 98] },
     { id: "s-vaerelse", name: "Værelse", r: [730, 577, 190, 201] },
     { id: "s-wc", name: "WC", r: [1060, 680, 105, 98] },
     { id: "s-sovevaerelse", name: "Soveværelse", r: [730, 778, 300, 172] },
     { id: "s-bad", name: "Bad", r: [1030, 778, 135, 172] }
-  ], stairs: [1092, 405, 73, 200], extra: [
-    { id: "s-alkove", name: "Alkove" }
-  ] }
+  ], stairs: [1092, 405, 73, 200] }
 ];
 const allZones = f => [...f.rooms, ...(f.extra || [])];
 let planMap = loadJSON("st_plan_map", null);   // planRoomId -> SmartThings roomId
