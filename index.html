@@ -125,6 +125,42 @@
   #cal .day h3 { text-transform: none !important; }
   #cal .day h3::first-letter { text-transform: uppercase; }
   #col1 #cal h2 { margin: 0 0 10px; color: var(--text); text-transform: none; letter-spacing: 0; font-size: 1.15rem; font-weight: 700; }
+  #wxPanel { margin: 12px 24px; background: var(--card); border-radius: var(--radius); padding: 18px; }
+  #wxPanel input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--line); font: inherit; margin: 6px 0 12px; background: transparent; color: var(--text); }
+  #wxPanel button { background: var(--accent); color: #111; border: 0; border-radius: 8px; padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+  .wx-top { display: flex; align-items: center; gap: 14px; }
+  .wx-top .ic { font-size: 2.6rem; line-height: 1; }
+  .wx-top .d { flex: 1; min-width: 0; }
+  .wx-top .d b { font-size: 1.4rem; font-weight: 600; display: block; }
+  .wx-top .d span, .wx-top .tt span { color: var(--muted); font-size: .85rem; }
+  .wx-top .tt { text-align: right; } .wx-top .tt b { font-size: 1.6rem; display: block; }
+  .wx-days { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); text-align: center; margin-top: 14px; font-size: .85rem; gap: 4px; }
+  .wx-days .ic { font-size: 1.4rem; margin: 4px 0; }
+  .wx-days .lo { color: var(--muted); }
+  table.climate { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  table.climate th { color: var(--muted); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; padding: 0 0 8px; text-align: right; }
+  table.climate th:first-child, table.climate td:first-child { text-align: left; }
+  table.climate td { padding: 9px 0; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+  table.climate td:first-child { font-weight: 600; }
+  table.climate td small { color: var(--muted); font-size: .75rem; margin-left: 4px; }
+
+  /* ---------- Varmt tema ---------- */
+  body.warm { --bg: #2a1208; --card: rgba(120, 55, 25, .38); --card-on: rgba(245, 160, 40, .35); --text: #fbeee4; --muted: #d9b8a3; --accent: #f7a531; --line: rgba(255, 210, 180, .14);
+    background: radial-gradient(120% 90% at 30% 0%, #7a3415 0%, #4a1d0c 45%, #250f07 100%) fixed; }
+  body.warm .card { border: 1px solid rgba(255, 200, 160, .16); box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 6px 20px rgba(0,0,0,.25); backdrop-filter: blur(6px); }
+  body.warm .seg { background: rgba(0,0,0,.25); } body.warm .seg button.active { background: rgba(255,200,160,.2); color: var(--text); }
+  body.warm .pill { background: rgba(0,0,0,.25); color: var(--muted); }
+  body.warm .lb .dot, body.warm .mbtn { background: rgba(0,0,0,.22); color: var(--text); }
+  body.warm .lb .dot svg { fill: #e7c3a8; }
+  body.warm .lb.on .dot { background: linear-gradient(160deg, #ffc25a, #f08a1c); box-shadow: 0 0 18px rgba(247,165,49,.55); }
+  body.warm .lb.on .dot svg { fill: #3a1a00; }
+  body.warm .mbtn.on { background: var(--accent); color: #2a1208; }
+  body.warm #col1 #cal .day { background: rgba(0,0,0,.18); }
+  body.warm #col1 #cal .day.today { border-color: var(--accent); }
+  body.warm button.link { color: var(--muted); }
+  body.warm #pricePanel select, body.warm #pricePanel input { background: rgba(0,0,0,.25); color: var(--text); }
+  body.warm #calPanel input { background: rgba(0,0,0,.25) !important; color: var(--text) !important; }
+  body.warm .tile { background: var(--card); } body.warm #msg { background: #5c1a12; color: #ffd2c8; }
   h2 { font-size: 1rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin: 24px 0 10px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
   .tile { background: var(--card); border-radius: var(--radius); padding: 14px 16px; min-height: 110px; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid transparent; transition: background .2s; user-select: none; }
@@ -182,6 +218,8 @@
       <button class="link" id="mapBtn">Kobl enheder</button>
       <button class="link" id="calBtn">Kalender</button>
       <button class="link" id="priceBtn">Elpris</button>
+      <button class="link" id="wxBtn">Vejr</button>
+      <button class="link" id="themeBtn">Tema</button>
       <button class="link" id="floorsBtn">Etager</button>
       <button class="link" id="logoutBtn">Skift token</button>
   </div>
@@ -196,6 +234,11 @@
     <select id="priceArea"><option value="">Vis ikke elpris</option><option value="DK1">DK1 (Vest)</option><option value="DK2">DK2 (Øst)</option></select>
     <input id="priceAdd" inputmode="decimal" placeholder="Tillæg kr/kWh, fx 1,20">
     <button id="priceSave">Gem</button>
+  </section>
+  <section id="wxPanel" class="hidden">
+    <div style="color:var(--muted);font-size:.9rem;margin-bottom:8px">Skriv din by, eller brug telefonens placering. Vejret kommer fra Open-Meteo (gratis).</div>
+    <input id="wxCity" placeholder="Fx Randers">
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="wxSave">Gem by</button><button id="wxGeo">Brug min placering</button><button id="wxOff">Skjul vejr</button></div>
   </section>
   <section id="overview" class="hidden"><div class="col" id="col1"></div><div class="col" id="col2"></div><div class="col" id="col3"></div></section>
   <section id="cal" class="hidden"><h2 id="calTitle">Kalender</h2><div class="days" id="calDays"></div></section>
@@ -464,7 +507,7 @@ async function start() {
   $("setup").classList.add("hidden"); $("app").classList.remove("hidden");
   showMsg(""); $("rooms").innerHTML = '<p style="color:var(--muted)">Henter enheder…</p>';
   try {
-    await Promise.all([loadStructure().then(loadStatuses), loadPrices()]); render();
+    await Promise.all([loadStructure().then(loadStatuses), loadPrices(), loadWeather()]); render();
     clearInterval(timer); timer = setInterval(refreshStatuses, REFRESH_MS);
   } catch (e) { handleError(e); }
 }
@@ -945,17 +988,107 @@ $("priceSave").addEventListener("click", async () => {
 });
 setInterval(async () => { if (priceArea) { await loadPrices(); if (view === "overview") render(); } }, 15 * 60 * 1000);
 
+// ---------- Tema ----------
+let theme = localStorage.getItem("theme") || "light";
+function applyTheme() { document.body.classList.toggle("warm", theme === "warm"); $("themeBtn").textContent = theme === "warm" ? "Tema: Varm" : "Tema: Lys"; }
+$("themeBtn").addEventListener("click", () => { theme = theme === "warm" ? "light" : "warm"; localStorage.setItem("theme", theme); applyTheme(); });
+applyTheme();
+
+// ---------- Vejr (Open-Meteo) ----------
+let wxLoc = loadJSON("wx_loc", null);   // {lat, lon, name}
+let weather = null;
+const WX = c => c === 0 ? ["Klart", "☀️"] : c <= 2 ? ["Let skyet", "🌤️"] : c === 3 ? ["Overskyet", "☁️"] : c <= 48 ? ["Tåge", "🌫️"] :
+  c <= 57 ? ["Støvregn", "🌦️"] : c <= 67 ? ["Regn", "🌧️"] : c <= 77 ? ["Sne", "🌨️"] : c <= 82 ? ["Byger", "🌦️"] : c <= 86 ? ["Snebyger", "🌨️"] : ["Torden", "⛈️"];
+const dk = n => String(Math.round(n * 10) / 10).replace(".", ",");
+
+async function loadWeather() {
+  if (!wxLoc) { weather = null; return; }
+  try {
+    const u = "https://api.open-meteo.com/v1/forecast?latitude=" + wxLoc.lat + "&longitude=" + wxLoc.lon +
+      "&current=temperature_2m,apparent_temperature,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Europe%2FCopenhagen&forecast_days=5";
+    weather = await (await fetch(u)).json();
+  } catch (e) { weather = { error: e.message }; }
+}
+function weatherCard() {
+  if (!wxLoc) return null;
+  const c = card();
+  if (!weather || weather.error || !weather.current) { c.textContent = weather && weather.error ? "Kunne ikke hente vejret" : "Henter vejr…"; return c; }
+  const cur = weather.current, [txt, ic] = WX(cur.weather_code), d = weather.daily;
+  c.innerHTML = '<div class="wx-top"><div class="ic"></div><div class="d"><b></b><span></span></div><div class="tt"><b></b><span></span></div></div><div class="wx-days"></div>';
+  c.querySelector(".ic").textContent = ic; c.querySelector(".d b").textContent = txt; c.querySelector(".d span").textContent = wxLoc.name;
+  c.querySelector(".tt b").textContent = dk(cur.temperature_2m) + "°"; c.querySelector(".tt span").textContent = "Føles som " + dk(cur.apparent_temperature) + "°";
+  const days = c.querySelector(".wx-days");
+  d.time.forEach((t, i) => {
+    const el = document.createElement("div");
+    const wd = new Date(t + "T12:00").toLocaleDateString("da-DK", { weekday: "short" }).replace(".", "");
+    el.innerHTML = '<div></div><div class="ic"></div><div></div><div class="lo"></div>';
+    el.children[0].textContent = i === 0 ? "i dag" : wd; el.children[1].textContent = WX(d.weather_code[i])[1];
+    el.children[2].textContent = dk(d.temperature_2m_max[i]) + "°"; el.children[3].textContent = dk(d.temperature_2m_min[i]) + "°";
+    days.appendChild(el);
+  });
+  return c;
+}
+async function saveLoc(loc) { wxLoc = loc; localStorage.setItem("wx_loc", JSON.stringify(loc)); $("wxPanel").classList.add("hidden"); await loadWeather(); render(); }
+$("wxBtn").addEventListener("click", () => { $("wxCity").value = wxLoc ? wxLoc.name : ""; $("wxPanel").classList.toggle("hidden"); });
+$("wxSave").addEventListener("click", async () => {
+  const q = $("wxCity").value.trim(); if (!q) return;
+  try {
+    const r = await (await fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&language=da&countryCode=DK&name=" + encodeURIComponent(q))).json();
+    const g = (r.results || [])[0];
+    if (!g) { showMsg("Kunne ikke finde byen " + q); return; }
+    saveLoc({ lat: g.latitude, lon: g.longitude, name: g.name });
+  } catch (e) { showMsg("Kunne ikke slå byen op (" + e.message + ")"); }
+});
+$("wxGeo").addEventListener("click", () => navigator.geolocation.getCurrentPosition(
+  p => saveLoc({ lat: Math.round(p.coords.latitude * 100) / 100, lon: Math.round(p.coords.longitude * 100) / 100, name: "Hjemme" }),
+  () => showMsg("Placering blev ikke tilladt. Skriv din by i stedet.")));
+$("wxOff").addEventListener("click", () => { wxLoc = null; localStorage.removeItem("wx_loc"); $("wxPanel").classList.add("hidden"); render(); });
+setInterval(async () => { if (wxLoc) { await loadWeather(); if (view === "overview") render(); } }, 20 * 60 * 1000);
+
+// ---------- Temperatur og fugt pr. rum ----------
+function climateCard() {
+  const groups = {};
+  devices.forEach(d => {
+    const st = statuses[d.deviceId];
+    if (val(st, "temperatureMeasurement", "temperature") === undefined && val(st, "relativeHumidityMeasurement", "humidity") === undefined) return;
+    const g = groupName(d); (groups[g] = groups[g] || []).push(st);
+  });
+  const names = Object.keys(groups);
+  if (!names.length) return null;
+  const order = PLAN.flatMap(allZones).map(r => r.name);
+  names.sort((a, b) => { const ia = order.indexOf(a), ib = order.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || sortRooms(a, b); });
+  const c = card();
+  const t = document.createElement("table"); t.className = "climate";
+  t.innerHTML = "<thead><tr><th>Rum</th><th>Temp</th><th>Fugt</th></tr></thead><tbody></tbody>";
+  const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  names.forEach(n => {
+    const sts = groups[n];
+    const temp = avg(sts.map(s => val(s, "temperatureMeasurement", "temperature")).filter(x => x !== undefined));
+    const hum = avg(sts.map(s => val(s, "relativeHumidityMeasurement", "humidity")).filter(x => x !== undefined));
+    const sp = sts.map(s => val(s, "thermostatHeatingSetpoint", "heatingSetpoint")).find(x => x !== undefined);
+    const tr = document.createElement("tr");
+    tr.innerHTML = "<td></td><td></td><td></td>";
+    tr.children[0].textContent = n;
+    tr.children[1].textContent = temp === null ? "–" : dk(temp) + "°";
+    if (sp !== undefined) { const sm = document.createElement("small"); sm.textContent = "mål " + dk(sp) + "°"; tr.children[1].appendChild(sm); }
+    tr.children[2].textContent = hum === null ? "–" : Math.round(hum) + " %";
+    t.tBodies[0].appendChild(tr);
+  });
+  c.appendChild(t); return c;
+}
+
 function renderOverview() {
   const c1 = $("col1"), c2 = $("col2"), c3 = $("col3");
   $("app").appendChild(CAL_EL);   // flyt kalenderen ud, før kolonnerne tømmes
   [c1, c2, c3].forEach(c => c.innerHTML = "");
   c1.appendChild(clockCard());
+  const wc = weatherCard(); if (wc) c1.appendChild(wc);
   const calCard = card(); calCard.appendChild(CAL_EL); c1.appendChild(calCard);
   calCard.classList.toggle("hidden", !calUrl);
   mediaCards().forEach(m => c1.appendChild(m));
 
   const pc = priceCard(); if (pc) c2.appendChild(pc);
-  const tc = tempCards(); if (tc) c2.appendChild(tc);
+  const tc = climateCard(); if (tc) c2.appendChild(tc);
   c2.appendChild(shortcutsCard());
 
   // Lys pr. rum: rækkefølge som plantegningen, derefter resten
