@@ -6,8 +6,8 @@
 <title>Hjemmet</title>
 <style>
   :root {
-    --bg: #111418; --card: #1c2128; --card-on: #2b3a2f; --text: #e8eaed; --muted: #8b949e;
-    --accent: #f5b942; --ok: #4caf50; --warn: #e5534b; --radius: 16px;
+    --bg: #e9ebef; --card: #ffffff; --card-on: #fff3cc; --text: #15181d; --muted: #7a818c;
+    --accent: #f5b400; --ok: #2e9e4f; --warn: #d93b30; --radius: 22px; --line: #e1e4e9;
   }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
@@ -15,18 +15,18 @@
   #clock { font-size: 2.6rem; font-weight: 600; letter-spacing: -1px; }
   #date { color: var(--muted); font-size: 1rem; }
   .toolbar { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: .85rem; }
-  button.link { background: none; border: 1px solid #30363d; color: var(--muted); border-radius: 8px; padding: 6px 10px; cursor: pointer; font: inherit; }
+  button.link { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 8px; padding: 6px 10px; cursor: pointer; font: inherit; }
   button.link:hover { color: var(--text); }
   main { padding: 8px 24px 32px; }
   h1.floor { font-size: 1.5rem; font-weight: 600; margin: 28px 0 0; padding-bottom: 6px; border-bottom: 1px solid #30363d; }
   .tabs { display: flex; gap: 8px; padding: 4px 24px 0; overflow-x: auto; }
-  .tabs button { background: var(--card); color: var(--muted); border: 1px solid #30363d; border-radius: 999px; padding: 8px 16px; font: inherit; cursor: pointer; white-space: nowrap; }
+  .tabs button { background: var(--card); color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; font: inherit; cursor: pointer; white-space: nowrap; }
   .tabs button.active { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 600; }
   #floorPanel { margin: 12px 24px; background: var(--card); border-radius: var(--radius); padding: 18px; }
   #floorPanel label { display: block; color: var(--muted); font-size: .9rem; margin-bottom: 6px; }
-  #floorPanel input, #floorPanel select { background: var(--bg); color: var(--text); border: 1px solid #30363d; border-radius: 8px; padding: 8px 10px; font: inherit; }
+  #floorPanel input, #floorPanel select { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; }
   #floorPanel input { width: 100%; margin-bottom: 14px; }
-  #floorPanel .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; border-top: 1px solid #262c33; }
+  #floorPanel .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); }
   #floorPanel .actions { margin-top: 14px; display: flex; gap: 8px; }
   #floorPanel .actions button { background: var(--accent); color: #111; border: 0; border-radius: 8px; padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer; }
   #cal { padding: 4px 24px 8px; }
@@ -39,7 +39,7 @@
   #cal .ev b { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; margin-right: 4px; }
   #cal .none { color: #555d66; font-size: .85rem; }
   #calPanel { margin: 12px 24px; background: var(--card); border-radius: var(--radius); padding: 18px; }
-  #calPanel input { width: 100%; background: var(--bg); color: var(--text); border: 1px solid #30363d; border-radius: 8px; padding: 10px; font: inherit; margin: 6px 0 12px; }
+  #calPanel input { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: inherit; margin: 6px 0 12px; }
   #calPanel button { background: var(--accent); color: #111; border: 0; border-radius: 8px; padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer; }
   #plan { padding: 8px 24px 24px; }
   #plan .floors { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
@@ -66,18 +66,71 @@
   #roomDetail { margin-top: 18px; }
   #roomDetail h2 { margin-top: 0; }
   #roomDetail .actions { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
-  #roomDetail .actions button { background: var(--card); color: var(--text); border: 1px solid #30363d; border-radius: 10px; padding: 10px 14px; font: inherit; cursor: pointer; }
+  #roomDetail .actions button { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font: inherit; cursor: pointer; }
   #mapPanel { margin: 12px 24px; background: var(--card); border-radius: var(--radius); padding: 18px; }
-  #mapPanel .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; border-top: 1px solid #262c33; }
-  #mapPanel select { background: var(--bg); color: var(--text); border: 1px solid #30363d; border-radius: 8px; padding: 8px 10px; font: inherit; }
+  #mapPanel .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); }
+  #mapPanel select { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; }
   #mapPanel .actions { margin-top: 14px; display: flex; gap: 8px; }
   #mapPanel .actions button { background: var(--accent); color: #111; border: 0; border-radius: 8px; padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+  /* ---------- Oversigt (kort-layout) ---------- */
+  header { align-items: center; }
+  .seg { display: inline-flex; background: #dde0e5; border-radius: 10px; padding: 3px; }
+  .seg button { background: none; border: 0; padding: 6px 12px; border-radius: 8px; font: inherit; color: var(--muted); cursor: pointer; }
+  .seg button.active { background: #fff; color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  body.ov header > div:first-child { visibility: hidden; height: 0; }
+  .settings { display: flex; gap: 8px; flex-wrap: wrap; padding: 0 24px 8px; }
+  #pricePanel, #calPanel { margin: 12px 24px; background: var(--card); border-radius: var(--radius); padding: 18px; }
+  #pricePanel select, #pricePanel input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--line); font: inherit; margin: 6px 0 12px; background: #fff; color: var(--text); }
+  #pricePanel button, #calPanel button { background: var(--accent); color: #111; border: 0; border-radius: 8px; padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+  #calPanel input { background: #fff !important; color: var(--text) !important; border: 1px solid var(--line) !important; }
+  #overview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 8px 24px 32px; align-items: start; }
+  #overview.hidden { display: none; }
+  @media (max-width: 1000px) { #overview { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 640px) { #overview { grid-template-columns: minmax(0, 1fr); padding: 8px 12px 24px; } }
+  .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .card { background: var(--card); border-radius: var(--radius); padding: 16px 18px; box-shadow: 0 1px 3px rgba(20,24,30,.06); min-width: 0; }
+  .card h4 { margin: 0; font-size: 1.15rem; font-weight: 700; }
+  .card .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
+  .pill { font-size: .75rem; color: var(--muted); background: #f1f2f5; padding: 3px 9px; border-radius: 999px; white-space: nowrap; cursor: pointer; border: 0; font-family: inherit; }
+  .lights { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 12px 6px; }
+  .lb { display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: 0; font: inherit; color: var(--text); cursor: pointer; padding: 0; min-width: 0; }
+  .lb .dot { width: 54px; height: 54px; border-radius: 50%; background: #f1f2f5; display: grid; place-items: center; transition: background .2s; }
+  .lb .dot svg { width: 24px; height: 24px; fill: #9aa0a8; }
+  .lb.on .dot { background: var(--accent); box-shadow: 0 4px 12px rgba(245,180,0,.35); }
+  .lb.on .dot svg { fill: #3a2a00; }
+  .lb span { font-size: .78rem; font-weight: 600; text-align: center; line-height: 1.15; overflow-wrap: anywhere; }
+  .temps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .temp .t { font-size: 2rem; font-weight: 700; letter-spacing: -.5px; margin: 6px 0 2px; }
+  .temp .n { font-weight: 600; font-size: .95rem; }
+  .temp .m { color: var(--muted); font-size: .8rem; }
+  .cap::first-letter { text-transform: uppercase; }
+  .big-clock { font-size: 4rem; font-weight: 800; letter-spacing: -2px; line-height: 1; }
+  .media { display: flex; align-items: center; gap: 12px; }
+  .media .info { flex: 1; min-width: 0; }
+  .media .info b { display: block; }
+  .media .info span { color: var(--muted); font-size: .85rem; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mbtn { width: 44px; height: 44px; border-radius: 12px; border: 0; background: #f1f2f5; font-size: 1rem; cursor: pointer; color: var(--text); }
+  .mbtn.on { background: var(--accent); }
+  .price-now { font-size: 2rem; font-weight: 700; }
+  .price-now small { font-size: .9rem; font-weight: 500; color: var(--muted); }
+  .bars { display: flex; align-items: flex-end; gap: 2px; height: 70px; margin-top: 10px; }
+  .bars div { flex: 1; border-radius: 3px 3px 0 0; min-height: 3px; }
+  .bars div.now { outline: 2px solid var(--text); outline-offset: 1px; }
+  .bar-labels { display: flex; justify-content: space-between; color: var(--muted); font-size: .72rem; margin-top: 4px; }
+  #col1 #cal { padding: 0; }
+  #col1 #cal .days { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  #col1 #cal .day { background: #f6f7f9; min-height: 0; }
+  #col1 #cal .none { color: #a3a9b1; }
+  #col1 #cal .day:not(.today):has(.none) { display: none; }
+  #cal .day h3 { text-transform: none !important; }
+  #cal .day h3::first-letter { text-transform: uppercase; }
+  #col1 #cal h2 { margin: 0 0 10px; color: var(--text); text-transform: none; letter-spacing: 0; font-size: 1.15rem; font-weight: 700; }
   h2 { font-size: 1rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin: 24px 0 10px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
   .tile { background: var(--card); border-radius: var(--radius); padding: 14px 16px; min-height: 110px; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid transparent; transition: background .2s; user-select: none; }
   .tile.clickable { cursor: pointer; }
   .tile.clickable:active { transform: scale(.98); }
-  .tile.on { background: var(--card-on); border-color: #3d5a43; }
+  .tile.on { background: var(--card-on); border-color: #f2d57a; }
   .tile.alert { border-color: var(--warn); }
   .tile .name { font-size: .95rem; font-weight: 500; line-height: 1.25; }
   .tile .icon { font-size: 1.5rem; }
@@ -89,9 +142,9 @@
   #setup h1 { margin-top: 0; font-size: 1.4rem; }
   #setup ol { color: var(--muted); padding-left: 20px; line-height: 1.6; }
   #setup a { color: var(--accent); }
-  #setup input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #30363d; background: var(--bg); color: var(--text); font: inherit; margin: 8px 0 12px; }
+  #setup input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; margin: 8px 0 12px; }
   #setup button { background: var(--accent); color: #111; border: 0; border-radius: 10px; padding: 12px 18px; font: inherit; font-weight: 600; cursor: pointer; }
-  #msg { margin: 12px 24px; padding: 12px 16px; border-radius: 10px; background: #3a1d1d; color: #ffb4ab; display: none; white-space: pre-line; }
+  #msg { margin: 12px 24px; padding: 12px 16px; border-radius: 10px; background: #fde4e1; color: #8f1d14; display: none; white-space: pre-line; }
   .hidden { display: none !important; }
 </style>
 </head>
@@ -118,20 +171,33 @@
     </div>
     <div class="toolbar">
       <span id="updated"></span>
+      <div class="seg" id="viewSeg">
+        <button data-view="overview">Oversigt</button><button data-view="plan">Plantegning</button><button data-view="list">Liste</button>
+      </div>
       <button class="link" id="refreshBtn">Opdater</button>
-      <button class="link" id="viewBtn">Liste</button>
-      <button class="link" id="mapBtn">Kobl enheder</button>
-      <button class="link" id="calBtn">Kalender</button>
-      <button class="link" id="floorsBtn">Etager</button>
-      <button class="link" id="logoutBtn">Skift token</button>
+      <button class="link" id="setBtn">Indstillinger</button>
     </div>
   </header>
+  <div class="settings hidden" id="settingsRow">
+      <button class="link" id="mapBtn">Kobl enheder</button>
+      <button class="link" id="calBtn">Kalender</button>
+      <button class="link" id="priceBtn">Elpris</button>
+      <button class="link" id="floorsBtn">Etager</button>
+      <button class="link" id="logoutBtn">Skift token</button>
+  </div>
   <div id="msg"></div>
   <section id="calPanel" class="hidden">
     <label for="calUrl" style="color:var(--muted);font-size:.9rem">Webadresse til kalender-scriptet (slutter med ?key=...)</label>
     <input id="calUrl" placeholder="https://script.google.com/macros/s/.../exec?key=..." autocomplete="off">
     <button id="calSave">Gem</button>
   </section>
+  <section id="pricePanel" class="hidden">
+    <div style="color:var(--muted);font-size:.9rem;margin-bottom:8px">Prisområde: DK1 er Jylland og Fyn, DK2 er Sjælland og øerne. Tillæg er afgift, nettarif og elselskabets tillæg i kr/kWh inkl. moms (spørg dit elselskab, ca. 1,00-1,50 kr).</div>
+    <select id="priceArea"><option value="">Vis ikke elpris</option><option value="DK1">DK1 (Vest)</option><option value="DK2">DK2 (Øst)</option></select>
+    <input id="priceAdd" inputmode="decimal" placeholder="Tillæg kr/kWh, fx 1,20">
+    <button id="priceSave">Gem</button>
+  </section>
+  <section id="overview" class="hidden"><div class="col" id="col1"></div><div class="col" id="col2"></div><div class="col" id="col3"></div></section>
   <section id="cal" class="hidden"><h2 id="calTitle">Kalender</h2><div class="days" id="calDays"></div></section>
   <section id="floorPanel" class="hidden">
     <label for="floorList">Etager i rækkefølge, adskilt med komma</label>
@@ -158,6 +224,7 @@ const REFRESH_MS = 30000;
 let token = localStorage.getItem("st_token") || "";
 let devices = [];          // device list
 let statuses = {};         // deviceId -> status (main component)
+let scenes = [];           // SmartThings-scener
 let roomNames = {};        // roomId -> name
 let timer = null;
 
@@ -197,8 +264,9 @@ const unit = (st, cap, attr) => st && st[cap] && st[cap][attr] ? st[cap][attr].u
 async function loadStructure() {
   let locations = [];
   try { locations = await getAll("/locations"); } catch (e) { if (e.code === 401 || !/^SmartThings/.test(e.message || "")) throw e; }
-  roomNames = {};
+  roomNames = {}; scenes = [];
   for (const loc of locations) {
+    try { scenes = scenes.concat(await getAll(`/scenes?locationId=${loc.locationId}`)); } catch (e) { if (e.code === 401) throw e; }
     try {
       const rooms = await getAll(`/locations/${loc.locationId}/rooms`);
       rooms.forEach(r => roomNames[r.roomId] = r.name);
@@ -332,6 +400,7 @@ function render() {
     });
   });
   if (view === "plan") renderPlan();
+  if (view === "overview") renderOverview();
   $("updated").textContent = "Opdateret " + new Date().toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
 }
 
@@ -395,7 +464,7 @@ async function start() {
   $("setup").classList.add("hidden"); $("app").classList.remove("hidden");
   showMsg(""); $("rooms").innerHTML = '<p style="color:var(--muted)">Henter enheder…</p>';
   try {
-    await loadStructure(); await loadStatuses(); render();
+    await Promise.all([loadStructure().then(loadStatuses), loadPrices()]); render();
     clearInterval(timer); timer = setInterval(refreshStatuses, REFRESH_MS);
   } catch (e) { handleError(e); }
 }
@@ -408,6 +477,7 @@ function showSetup(note) {
 
 function tick() {
   const n = new Date();
+  if ($("bigClock")) { $("bigClock").textContent = n.toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" }); $("bigDate").textContent = n.toLocaleDateString("da-DK", { weekday: "long", day: "numeric", month: "long" }); }
   $("clock").textContent = n.toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
   $("date").textContent = n.toLocaleDateString("da-DK", { weekday: "long", day: "numeric", month: "long" });
 }
@@ -424,26 +494,27 @@ $("logoutBtn").addEventListener("click", () => { localStorage.removeItem("st_tok
 
 // ---------- Kalender ----------
 let calUrl = localStorage.getItem("cal_url") || "";
+const CAL = document.getElementById("cal"), CAL_DAYS_EL = document.getElementById("calDays"), CAL_TITLE = document.getElementById("calTitle");
 let calTimer = null;
 const CAL_DAYS = 7;
 
 function esc(t) { const d = document.createElement("div"); d.textContent = t; return d.innerHTML; }
 
 async function loadCalendar() {
-  if (!calUrl) { $("cal").classList.add("hidden"); return; }
-  $("cal").classList.remove("hidden");
+  if (!calUrl) { CAL.classList.add("hidden"); return; }
+  if ((localStorage.getItem("st_view") || "overview") === "overview") CAL.classList.remove("hidden");
   try {
     const res = await fetch(calUrl);
     const data = await res.json();
     if (data.error) throw new Error(data.error);
     renderCalendar(data);
   } catch (e) {
-    $("calDays").innerHTML = '<div class="none">Kunne ikke hente kalenderen (' + esc(e.message || String(e)) + ')</div>';
+    CAL_DAYS_EL.innerHTML = '<div class="none">Kunne ikke hente kalenderen (' + esc(e.message || String(e)) + ')</div>';
   }
 }
 
 function renderCalendar(data) {
-  $("calTitle").textContent = data.name || "Kalender";
+  CAL_TITLE.textContent = data.name || "Kalender";
   const events = (data.events || []).map(e => ({ ...e, s: new Date(e.start), e: new Date(e.end) }));
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const html = [];
@@ -458,7 +529,7 @@ function renderCalendar(data) {
     }).join("") || '<div class="none">Intet</div>';
     html.push('<div class="day' + (i === 0 ? ' today' : '') + '"><h3>' + esc(label) + '</h3>' + items + '</div>');
   }
-  $("calDays").innerHTML = html.join("");
+  CAL_DAYS_EL.innerHTML = html.join("");
 }
 
 $("calBtn").addEventListener("click", () => { $("calUrl").value = calUrl; $("calPanel").classList.toggle("hidden"); });
@@ -501,7 +572,7 @@ const PLAN = [
 ];
 const allZones = f => [...f.rooms, ...(f.extra || [])];
 let planMap = loadJSON("st_plan_map", null);   // planRoomId -> SmartThings roomId
-let view = localStorage.getItem("st_view") || "plan";
+let view = localStorage.getItem("st_view") || "overview";
 let selRoom = null;
 
 const norm = t => (t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zæøå0-9]/g, "");
@@ -662,15 +733,20 @@ function renderRoomDetail() {
 }
 
 function applyView() {
-  const plan = view === "plan";
-  $("plan").classList.toggle("hidden", !plan);
-  $("tabs").classList.toggle("hidden", plan);
-  $("rooms").classList.toggle("hidden", plan);
-  $("floorsBtn").classList.toggle("hidden", plan);
-  $("mapBtn").classList.toggle("hidden", !plan);
-  $("viewBtn").textContent = plan ? "Liste" : "Plantegning";
+  if (!["overview", "plan", "list"].includes(view)) view = "overview";
+  $("overview").classList.toggle("hidden", view !== "overview");
+  $("plan").classList.toggle("hidden", view !== "plan");
+  $("tabs").classList.toggle("hidden", view !== "list");
+  $("rooms").classList.toggle("hidden", view !== "list");
+  document.querySelectorAll("#viewSeg button").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+  document.body.classList.toggle("ov", view === "overview");
+  if (view !== "overview") $("cal").classList.add("hidden");
+  else if (calUrl) $("cal").classList.remove("hidden");
 }
-$("viewBtn").addEventListener("click", () => { view = view === "plan" ? "list" : "plan"; localStorage.setItem("st_view", view); applyView(); render(); });
+document.querySelectorAll("#viewSeg button").forEach(b => b.addEventListener("click", () => {
+  view = b.dataset.view; localStorage.setItem("st_view", view); applyView(); render();
+}));
+$("setBtn").addEventListener("click", () => $("settingsRow").classList.toggle("hidden"));
 
 $("mapBtn").addEventListener("click", () => {
   const p = $("mapPanel");
@@ -703,6 +779,197 @@ $("mapSave").addEventListener("click", () => {
 });
 $("mapCancel").addEventListener("click", () => $("mapPanel").classList.add("hidden"));
 applyView();
+
+// ---------- Oversigt ----------
+const CAL_EL = CAL;
+const BULB = '<svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2zm-3 18h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-1z"/></svg>';
+const PLUG = '<svg viewBox="0 0 24 24"><path d="M9 2v5H7v5a5 5 0 0 0 4 4.9V22h2v-5.1A5 5 0 0 0 17 12V7h-2V2h-2v5h-2V2H9z"/></svg>';
+const isLight = d => { const c = caps(d); const cat = ((d.components || [])[0]?.categories || []).map(x => x.name); return cat.includes("Light") || c.has("switchLevel") || c.has("colorControl") || c.has("colorTemperature"); };
+const isOn = d => val(statuses[d.deviceId], "switch", "switch") === "on";
+const nameOf = d => d.label || d.name;
+
+function groupName(d) {
+  const pid = planRoomFor(d);
+  if (pid) { const z = PLAN.flatMap(allZones).find(r => r.id === pid); if (z) return z.name; }
+  return roomNames[d.roomId] || NO_ROOM;
+}
+
+function card(title, pillText, pillClick) {
+  const c = document.createElement("div"); c.className = "card";
+  if (title) {
+    const h = document.createElement("div"); h.className = "head";
+    const t = document.createElement("h4"); t.textContent = title; h.appendChild(t);
+    if (pillText) { const p = document.createElement("button"); p.className = "pill"; p.textContent = pillText; if (pillClick) p.addEventListener("click", pillClick); h.appendChild(p); }
+    c.appendChild(h);
+  }
+  return c;
+}
+
+function setSwitch(d, cmd) {
+  const st = statuses[d.deviceId] = statuses[d.deviceId] || {};
+  st.switch = { switch: { value: cmd } };
+  command(d.deviceId, "switch", cmd).catch(handleError);
+}
+
+function lightCard(title, devs) {
+  const on = devs.filter(isOn).length;
+  const c = card(title, on ? on + " tændt" : "Slukket", () => { const cmd = on ? "off" : "on"; devs.forEach(d => setSwitch(d, cmd)); render(); });
+  const g = document.createElement("div"); g.className = "lights";
+  devs.sort((a, b) => nameOf(a).localeCompare(nameOf(b), "da")).forEach(d => {
+    const b = document.createElement("button"); b.className = "lb" + (isOn(d) ? " on" : "");
+    b.innerHTML = '<div class="dot">' + (isLight(d) ? BULB : PLUG) + '</div><span></span>';
+    b.querySelector("span").textContent = nameOf(d);
+    b.addEventListener("click", () => { setSwitch(d, isOn(d) ? "off" : "on"); render(); });
+    g.appendChild(b);
+  });
+  c.appendChild(g); return c;
+}
+
+function clockCard() {
+  const c = card();
+  const n = new Date();
+  c.innerHTML = '<div class="big-clock" id="bigClock"></div><div id="bigDate" class="cap" style="color:var(--muted);margin-top:6px"></div>';
+  c.firstChild.textContent = n.toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
+  c.lastChild.textContent = n.toLocaleDateString("da-DK", { weekday: "long", day: "numeric", month: "long" });
+  return c;
+}
+
+function tempCards() {
+  const groups = {};
+  devices.filter(d => val(statuses[d.deviceId], "temperatureMeasurement", "temperature") !== undefined).forEach(d => {
+    const g = groupName(d); (groups[g] = groups[g] || []).push(d);
+  });
+  const names = Object.keys(groups).sort(sortRooms);
+  if (!names.length) return null;
+  const wrap = document.createElement("div"); wrap.className = "temps";
+  names.forEach(n => {
+    const ds = groups[n], st = ds.map(d => statuses[d.deviceId]);
+    const t = st.map(x => val(x, "temperatureMeasurement", "temperature")).filter(x => x !== undefined);
+    const avg = Math.round(t.reduce((a, b) => a + b, 0) / t.length * 10) / 10;
+    const sp = st.map(x => val(x, "thermostatHeatingSetpoint", "heatingSetpoint")).find(x => x !== undefined);
+    const hum = st.map(x => val(x, "relativeHumidityMeasurement", "humidity")).find(x => x !== undefined);
+    const c = card(); c.classList.add("temp");
+    c.innerHTML = '<div class="n"></div><div class="t"></div><div class="m"></div>';
+    c.querySelector(".n").textContent = n;
+    c.querySelector(".t").textContent = String(avg).replace(".", ",") + "°";
+    c.querySelector(".m").textContent = [sp !== undefined ? "Mål " + String(sp).replace(".", ",") + "°" : "", hum !== undefined ? Math.round(hum) + "% fugt" : ""].filter(Boolean).join(" · ") || "\u00a0";
+    wrap.appendChild(c);
+  });
+  return wrap;
+}
+
+function mediaCards() {
+  return devices.filter(d => { const c = caps(d); return c.has("mediaPlayback") || c.has("tvChannel") || c.has("audioVolume"); }).map(d => {
+    const c = caps(d), st = statuses[d.deviceId] || {};
+    const el = card(); const m = document.createElement("div"); m.className = "media";
+    const info = document.createElement("div"); info.className = "info";
+    const b = document.createElement("b"); b.textContent = nameOf(d);
+    const sub = document.createElement("span");
+    const track = val(st, "audioTrackData", "audioTrackData") || {};
+    const playing = val(st, "mediaPlayback", "playbackStatus") === "playing";
+    const power = c.has("switch") ? val(st, "switch", "switch") : undefined;
+    sub.textContent = [track.title, track.artist].filter(Boolean).join(" · ") || (power === "off" ? "Fra" : playing ? "Afspiller" : power === "on" ? "Tændt" : "Pause");
+    info.append(b, sub); m.appendChild(info);
+    const btn = (label, fn, on) => { const x = document.createElement("button"); x.className = "mbtn" + (on ? " on" : ""); x.textContent = label; x.addEventListener("click", fn); m.appendChild(x); };
+    if (c.has("mediaTrackControl")) btn("⏮", () => command(d.deviceId, "mediaTrackControl", "previousTrack").catch(handleError));
+    if (c.has("mediaPlayback")) btn(playing ? "⏸" : "▶", () => command(d.deviceId, "mediaPlayback", playing ? "pause" : "play").catch(handleError));
+    if (c.has("mediaTrackControl")) btn("⏭", () => command(d.deviceId, "mediaTrackControl", "nextTrack").catch(handleError));
+    if (c.has("audioVolume")) { btn("−", () => command(d.deviceId, "audioVolume", "volumeDown").catch(handleError)); btn("+", () => command(d.deviceId, "audioVolume", "volumeUp").catch(handleError)); }
+    if (c.has("switch")) btn("⏻", () => { setSwitch(d, power === "on" ? "off" : "on"); render(); }, power === "on");
+    el.appendChild(m); return el;
+  });
+}
+
+function shortcutsCard() {
+  const c = card("Genveje");
+  const g = document.createElement("div"); g.className = "lights";
+  const add = (label, icon, fn) => { const b = document.createElement("button"); b.className = "lb"; b.innerHTML = '<div class="dot" style="font-size:1.4rem">' + icon + '</div><span></span>'; b.querySelector("span").textContent = label; b.addEventListener("click", () => { b.classList.add("on"); fn(); setTimeout(() => b.classList.remove("on"), 900); }); g.appendChild(b); };
+  add("Sluk alt lys", "🌙", () => { devices.filter(d => isLight(d) && isOn(d)).forEach(d => setSwitch(d, "off")); render(); });
+  scenes.sort((a, b) => (a.sceneName || "").localeCompare(b.sceneName || "", "da")).forEach(sc =>
+    add(sc.sceneName || "Scene", "✨", () => api(`/scenes/${sc.sceneId}/execute`, { method: "POST" }).then(() => setTimeout(refreshStatuses, 1000)).catch(handleError)));
+  c.appendChild(g);
+  if (!scenes.length) { const p = document.createElement("div"); p.className = "m"; p.style.cssText = "color:var(--muted);font-size:.8rem;margin-top:10px"; p.textContent = "Dine SmartThings-scener vises her, hvis tokenet har adgang til Scenes."; c.appendChild(p); }
+  return c;
+}
+
+// ---- Elpris (Energi Data Service, spotpris) ----
+let priceArea = localStorage.getItem("ep_area") || "";
+let priceAdd = parseFloat(localStorage.getItem("ep_add") || "0") || 0;
+let prices = null, priceErr = "", priceLoadedAt = 0;
+
+async function loadPrices() {
+  if (!priceArea) { prices = null; return; }
+  try {
+    const now = new Date(); now.setMinutes(0, 0, 0);
+    const end = new Date(now.getTime() + 36 * 3600e3);
+    const f = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") + "T" + String(d.getHours()).padStart(2, "0") + ":00";
+    const url = "https://api.energidataservice.dk/dataset/DayAheadPrices?start=" + f(now) + "&end=" + f(end) +
+      "&filter=" + encodeURIComponent(JSON.stringify({ PriceArea: [priceArea] })) + "&sort=TimeDK%20asc&limit=500";
+    const data = await (await fetch(url)).json();
+    const hours = {};
+    (data.records || []).forEach(r => { const h = r.TimeDK.slice(0, 13); (hours[h] = hours[h] || []).push(r.DayAheadPriceDKK); });
+    prices = Object.entries(hours).map(([h, v]) => ({ h, kr: v.reduce((a, b) => a + b, 0) / v.length / 1000 * 1.25 + priceAdd }));
+    priceErr = ""; priceLoadedAt = Date.now();
+  } catch (e) { priceErr = e.message || String(e); }
+}
+
+function priceCard() {
+  if (!priceArea) return null;
+  const c = card("Elpris", priceAdd ? "inkl. tillæg" : "spotpris inkl. moms");
+  if (!prices || !prices.length) { const p = document.createElement("div"); p.style.color = "var(--muted)"; p.textContent = priceErr ? "Kunne ikke hente elprisen (" + priceErr + ")" : "Henter…"; c.appendChild(p); return c; }
+  const now = prices[0], max = Math.max(...prices.map(p => p.kr), 0.01);
+  const sorted = prices.map(p => p.kr).sort((a, b) => a - b), lo = sorted[Math.floor(sorted.length / 3)], hi = sorted[Math.floor(sorted.length * 2 / 3)];
+  const big = document.createElement("div"); big.className = "price-now";
+  big.innerHTML = '<span></span> <small>kr/kWh nu</small>'; big.firstChild.textContent = now.kr.toFixed(2).replace(".", ",");
+  c.appendChild(big);
+  const bars = document.createElement("div"); bars.className = "bars";
+  prices.slice(0, 24).forEach((p, i) => {
+    const b = document.createElement("div"); b.style.height = Math.max(4, p.kr / max * 100) + "%";
+    b.style.background = p.kr <= lo ? "#2e9e4f" : p.kr <= hi ? "#f5b400" : "#d93b30";
+    if (i === 0) b.className = "now";
+    b.title = p.h.slice(11, 13) + ":00 " + p.kr.toFixed(2) + " kr";
+    bars.appendChild(b);
+  });
+  c.appendChild(bars);
+  const lab = document.createElement("div"); lab.className = "bar-labels";
+  prices.slice(0, 24).filter((_, i) => i % 6 === 0).forEach(p => { const s = document.createElement("span"); s.textContent = p.h.slice(11, 13); lab.appendChild(s); });
+  c.appendChild(lab);
+  return c;
+}
+
+$("priceBtn").addEventListener("click", () => { $("priceArea").value = priceArea; $("priceAdd").value = priceAdd ? String(priceAdd).replace(".", ",") : ""; $("pricePanel").classList.toggle("hidden"); });
+$("priceSave").addEventListener("click", async () => {
+  priceArea = $("priceArea").value; priceAdd = parseFloat($("priceAdd").value.replace(",", ".")) || 0;
+  localStorage.setItem("ep_area", priceArea); localStorage.setItem("ep_add", String(priceAdd));
+  $("pricePanel").classList.add("hidden"); await loadPrices(); render();
+});
+setInterval(async () => { if (priceArea) { await loadPrices(); if (view === "overview") render(); } }, 15 * 60 * 1000);
+
+function renderOverview() {
+  const c1 = $("col1"), c2 = $("col2"), c3 = $("col3");
+  $("app").appendChild(CAL_EL);   // flyt kalenderen ud, før kolonnerne tømmes
+  [c1, c2, c3].forEach(c => c.innerHTML = "");
+  c1.appendChild(clockCard());
+  const calCard = card(); calCard.appendChild(CAL_EL); c1.appendChild(calCard);
+  calCard.classList.toggle("hidden", !calUrl);
+  mediaCards().forEach(m => c1.appendChild(m));
+
+  const pc = priceCard(); if (pc) c2.appendChild(pc);
+  const tc = tempCards(); if (tc) c2.appendChild(tc);
+  c2.appendChild(shortcutsCard());
+
+  // Lys pr. rum: rækkefølge som plantegningen, derefter resten
+  const groups = {};
+  devices.filter(d => caps(d).has("switch") && !(caps(d).has("mediaPlayback") || caps(d).has("tvChannel")) && planRoomFor(d) !== "__none")
+    .forEach(d => { const g = groupName(d); (groups[g] = groups[g] || []).push(d); });
+  const order = PLAN.flatMap(allZones).map(r => r.name);
+  const names = Object.keys(groups).sort((a, b) => {
+    const ia = order.indexOf(a), ib = order.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || sortRooms(a, b);
+  });
+  const big = names.filter(n => groups[n].length > 2), small = names.filter(n => groups[n].length <= 2);
+  [...big, ...small].forEach((n, i) => (i % 2 === 0 || window.innerWidth < 1000 ? c3 : c2).appendChild(lightCard(n, groups[n])));
+}
 
 tick(); setInterval(tick, 10000);
 token ? start() : showSetup();
