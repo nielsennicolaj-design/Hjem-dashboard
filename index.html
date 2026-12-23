@@ -161,6 +161,26 @@
   body.warm #pricePanel select, body.warm #pricePanel input { background: rgba(0,0,0,.25); color: var(--text); }
   body.warm #calPanel input { background: rgba(0,0,0,.25) !important; color: var(--text) !important; }
   body.warm .tile { background: var(--card); } body.warm #msg { background: #5c1a12; color: #ffd2c8; }
+  #srvPanel { margin: 12px 24px; background: var(--card); border-radius: var(--radius); padding: 18px; }
+  #srvPanel input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--line); font: inherit; margin: 6px 0 10px; background: transparent; color: var(--text); }
+  #srvPanel button { background: var(--accent); color: #111; border: 0; border-radius: 8px; padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+  .car .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .car h4 { font-size: 1.5rem !important; }
+  .car .sub { color: var(--muted); font-size: .9rem; margin-top: 2px; }
+  .chip { display: inline-block; font-size: .8rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #f1f2f5; color: var(--muted); }
+  .chip.charging { background: #2e9e4f; color: #fff; }
+  body.warm .chip { background: rgba(0,0,0,.25); } body.warm .chip.charging { background: #2e9e4f; color: #fff; }
+  .car .mid { display: flex; align-items: center; gap: 18px; margin-top: 14px; }
+  .ring { width: 96px; height: 96px; flex: none; }
+  .ring text { font-size: 22px; font-weight: 700; fill: var(--text); }
+  .car .range b { font-size: 2rem; font-weight: 800; display: block; letter-spacing: -.5px; }
+  .car .range span { color: var(--muted); font-size: .85rem; }
+  .car .facts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .car .facts span { font-size: .8rem; background: #f1f2f5; padding: 5px 10px; border-radius: 8px; }
+  body.warm .car .facts span { background: rgba(0,0,0,.22); }
+  .car .tabs2 { display: flex; gap: 6px; }
+  .car .tabs2 button { background: none; border: 0; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; padding: 2px 4px; }
+  .car .tabs2 button.active { color: var(--text); }
   h2 { font-size: 1rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin: 24px 0 10px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
   .tile { background: var(--card); border-radius: var(--radius); padding: 14px 16px; min-height: 110px; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid transparent; transition: background .2s; user-select: none; }
@@ -197,6 +217,7 @@
   <p style="color:var(--muted);font-size:.9rem">Tokenet gemmes kun i denne browser. Nye SmartThings-tokens udløber efter 24 timer, så du bliver bedt om et nyt, når det sker.</p>
   <input id="tokenInput" type="password" placeholder="Indsæt token her" autocomplete="off">
   <button id="saveToken">Gem og vis dashboard</button>
+  <p style="color:var(--muted);font-size:.9rem;margin-top:16px">Har du sat din egen server op? <a href="#" id="setupSrv">Brug serveren i stedet</a>, så slipper du for tokens.</p>
 </section>
 
 <div id="app" class="hidden">
@@ -220,6 +241,7 @@
       <button class="link" id="priceBtn">Elpris</button>
       <button class="link" id="wxBtn">Vejr</button>
       <button class="link" id="themeBtn">Tema</button>
+      <button class="link" id="srvBtn">Server</button>
       <button class="link" id="floorsBtn">Etager</button>
       <button class="link" id="logoutBtn">Skift token</button>
   </div>
@@ -239,6 +261,13 @@
     <div style="color:var(--muted);font-size:.9rem;margin-bottom:8px">Skriv din by, eller brug telefonens placering. Vejret kommer fra Open-Meteo (gratis).</div>
     <input id="wxCity" placeholder="Fx Randers">
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="wxSave">Gem by</button><button id="wxGeo">Brug min placering</button><button id="wxOff">Skjul vejr</button></div>
+  </section>
+  <section id="srvPanel" class="hidden">
+    <div style="color:var(--muted);font-size:.9rem;margin-bottom:8px">Din Cloudflare-server giver fast SmartThings-login og Tesla. Indsæt adressen og nøglen fra vejledningen.</div>
+    <input id="srvUrl" placeholder="https://hjem.dit-navn.workers.dev" autocomplete="off">
+    <input id="srvKey" type="password" placeholder="Nøgle (DASH_KEY)" autocomplete="off">
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="srvSave">Gem</button><button id="srvOff">Brug token i stedet</button></div>
+    <div id="srvStatus" style="color:var(--muted);font-size:.85rem;margin-top:10px"></div>
   </section>
   <section id="overview" class="hidden"><div class="col" id="col1"></div><div class="col" id="col2"></div><div class="col" id="col3"></div></section>
   <section id="cal" class="hidden"><h2 id="calTitle">Kalender</h2><div class="days" id="calDays"></div></section>
@@ -275,11 +304,14 @@ const $ = (id) => document.getElementById(id);
 
 function showMsg(text) { const m = $("msg"); m.textContent = text; m.style.display = text ? "block" : "none"; }
 
+let srvUrl = (localStorage.getItem("srv_url") || "").replace(/\/+$/, "");
+let srvKey = localStorage.getItem("srv_key") || "";
+const useServer = () => !!(srvUrl && srvKey);
+
 async function api(path, opts = {}) {
-  const res = await fetch(API + path, {
-    ...opts,
-    headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json", ...(opts.headers || {}) }
-  });
+  const res = useServer()
+    ? await fetch(srvUrl + "/st/api" + path, { ...opts, headers: { "X-Key": srvKey, "Content-Type": "application/json", ...(opts.headers || {}) } })
+    : await fetch(API + path, { ...opts, headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json", ...(opts.headers || {}) } });
   if (res.status === 401) { const e = new Error("unauthorized"); e.code = 401; throw e; }
   if (res.status === 403) throw new Error(`SmartThings afviste adgang (403) til ${path}.\nTjek at tokenet har flueben ved Devices (List, See, Control) og Locations (See).`);
   if (!res.ok) throw new Error(`SmartThings svarede ${res.status} på ${path}`);
@@ -292,7 +324,7 @@ async function getAll(path) {
     const data = await api(url);
     out = out.concat(data.items || []);
     const next = data._links && data._links.next && data._links.next.href;
-    url = next ? next.replace(API, "") : null;
+    url = next ? next.replace(API, "").replace(srvUrl + "/st/api", "") : null;
   }
   return out;
 }
@@ -487,6 +519,10 @@ $("floorSave").addEventListener("click", () => {
 $("floorCancel").addEventListener("click", () => $("floorPanel").classList.add("hidden"));
 
 function handleError(e) {
+  if (e.code === 401 && useServer()) {
+    showMsg("Serveren er ikke logget ind på SmartThings endnu. Åbn " + srvUrl + "/st/login?key=… (din nøgle) og log ind.");
+    return;
+  }
   if (e.code === 401) {
     localStorage.removeItem("st_token"); token = "";
     showSetup("Dit token er udløbet eller forkert. Lav et nyt og indsæt det.");
@@ -507,7 +543,7 @@ async function start() {
   $("setup").classList.add("hidden"); $("app").classList.remove("hidden");
   showMsg(""); $("rooms").innerHTML = '<p style="color:var(--muted)">Henter enheder…</p>';
   try {
-    await Promise.all([loadStructure().then(loadStatuses), loadPrices(), loadWeather()]); render();
+    await Promise.all([loadStructure().then(loadStatuses), loadPrices(), loadWeather(), loadCars(false)]); render();
     clearInterval(timer); timer = setInterval(refreshStatuses, REFRESH_MS);
   } catch (e) { handleError(e); }
 }
@@ -525,6 +561,7 @@ function tick() {
   $("date").textContent = n.toLocaleDateString("da-DK", { weekday: "long", day: "numeric", month: "long" });
 }
 
+$("setupSrv").addEventListener("click", e => { e.preventDefault(); $("setup").classList.add("hidden"); $("app").classList.remove("hidden"); $("srvBtn").click(); });
 $("saveToken").addEventListener("click", () => {
   const t = $("tokenInput").value.trim();
   if (!t) return;
@@ -1077,11 +1114,91 @@ function climateCard() {
   c.appendChild(t); return c;
 }
 
+// ---------- Server og Tesla ----------
+let cars = null, carIdx = parseInt(localStorage.getItem("car_idx") || "0", 10) || 0;
+
+async function loadCars(force) {
+  if (!useServer()) { cars = null; return; }
+  try {
+    const r = await fetch(srvUrl + "/tesla/cars" + (force ? "?refresh=1" : ""), { headers: { "X-Key": srvKey } });
+    cars = await r.json();
+  } catch (e) { cars = { error: e.message, cars: [] }; }
+}
+
+function carCard() {
+  if (!useServer() || !cars) return null;
+  const list = cars.cars || [];
+  if (!list.length) {
+    if (cars.error && /ikke forbundet/.test(cars.error)) return null;   // Tesla ikke sat op endnu
+    const c = card("Tesla"); const p = document.createElement("div"); p.style.color = "var(--muted)";
+    p.textContent = cars.error ? "Kunne ikke hente bilerne (" + cars.error + ")" : "Ingen biler fundet."; c.appendChild(p); return c;
+  }
+  if (carIdx >= list.length) carIdx = 0;
+  const v = list[carIdx];
+  const c = card(); c.classList.add("car");
+  const top = document.createElement("div"); top.className = "top";
+  const left = document.createElement("div");
+  const h = document.createElement("h4"); h.textContent = v.name; left.appendChild(h);
+  const sub = document.createElement("div"); sub.className = "sub";
+  const stateTxt = v.charging === "Charging" ? "Lader" : v.state === "asleep" ? "Sover" : v.state === "offline" ? "Offline" : v.charging === "Complete" ? "Fuldt opladet" : "Parkeret";
+  sub.textContent = [v.locked === true ? "Låst" : v.locked === false ? "Ulåst" : "", stateTxt].filter(Boolean).join(" · ");
+  left.appendChild(sub); top.appendChild(left);
+  if (list.length > 1) {
+    const t = document.createElement("div"); t.className = "tabs2";
+    list.forEach((x, i) => { const b = document.createElement("button"); b.textContent = x.name; if (i === carIdx) b.className = "active";
+      b.addEventListener("click", () => { carIdx = i; localStorage.setItem("car_idx", i); render(); }); t.appendChild(b); });
+    top.appendChild(t);
+  }
+  c.appendChild(top);
+  if (v.charging === "Charging") { const ch = document.createElement("span"); ch.className = "chip charging"; ch.textContent = "⚡ Lader"; ch.style.marginTop = "10px"; c.appendChild(ch); }
+
+  const mid = document.createElement("div"); mid.className = "mid";
+  const pct = v.battery ?? null, R = 40, C = 2 * Math.PI * R;
+  mid.innerHTML = '<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="rgba(128,128,128,.25)" stroke-width="9"/>' +
+    '<circle cx="50" cy="50" r="40" fill="none" stroke="#2e9e4f" stroke-width="9" stroke-linecap="round" transform="rotate(-90 50 50)" stroke-dasharray="' +
+    (pct === null ? 0 : C * pct / 100) + ' ' + C + '"/><text x="50" y="58" text-anchor="middle"></text></svg><div class="range"><span>Rækkevidde</span><b></b><span class="x"></span></div>';
+  mid.querySelector("text").textContent = pct === null ? "–" : pct + "%";
+  mid.querySelector(".range b").textContent = v.rangeKm != null ? v.rangeKm + " km" : "–";
+  mid.querySelector(".range .x").textContent = [v.charging === "Charging" && v.chargeKw ? v.chargeKw + " kW" : "", v.insideC != null ? "Inde " + dk(v.insideC) + "°" : "", v.outsideC != null ? "Ude " + dk(v.outsideC) + "°" : ""].filter(Boolean).join(" · ");
+  c.appendChild(mid);
+
+  const f = document.createElement("div"); f.className = "facts";
+  const facts = [];
+  if (v.chargeLimit) facts.push("Ladegrænse " + v.chargeLimit + "%");
+  if (v.charging === "Charging" && v.minutesToFull) facts.push("Fuld om " + Math.floor(v.minutesToFull / 60) + " t " + (v.minutesToFull % 60) + " min");
+  if (v.sentry) facts.push("Vagt til");
+  if (v.climateOn) facts.push("Klima til");
+  if (v.updated) facts.push("Opdateret " + new Date(v.updated).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" }));
+  facts.forEach(x => { const s = document.createElement("span"); s.textContent = x; f.appendChild(s); });
+  const rb = document.createElement("button"); rb.className = "pill"; rb.textContent = "Opdater bil";
+  rb.addEventListener("click", async () => { rb.textContent = "Henter…"; await loadCars(true); render(); });
+  f.appendChild(rb);
+  c.appendChild(f);
+  return c;
+}
+
+$("srvBtn").addEventListener("click", async () => {
+  $("srvUrl").value = srvUrl; $("srvKey").value = srvKey; $("srvPanel").classList.toggle("hidden");
+  if (useServer()) {
+    try { const s = await (await fetch(srvUrl + "/status", { headers: { "X-Key": srvKey } })).json();
+      $("srvStatus").textContent = "SmartThings: " + (s.smartthings ? "forbundet ✔" : "ikke forbundet") + " · Tesla: " + (s.tesla ? "forbundet ✔" : "ikke forbundet");
+    } catch (e) { $("srvStatus").textContent = "Kunne ikke nå serveren (" + e.message + ")"; }
+  }
+});
+$("srvSave").addEventListener("click", () => {
+  srvUrl = $("srvUrl").value.trim().replace(/\/+$/, ""); srvKey = $("srvKey").value.trim();
+  localStorage.setItem("srv_url", srvUrl); localStorage.setItem("srv_key", srvKey);
+  $("srvPanel").classList.add("hidden"); start();
+});
+$("srvOff").addEventListener("click", () => { localStorage.removeItem("srv_url"); localStorage.removeItem("srv_key"); srvUrl = ""; srvKey = ""; $("srvPanel").classList.add("hidden"); token ? start() : showSetup(); });
+setInterval(async () => { if (useServer()) { await loadCars(false); if (view === "overview") render(); } }, 10 * 60 * 1000);
+
 function renderOverview() {
   const c1 = $("col1"), c2 = $("col2"), c3 = $("col3");
   $("app").appendChild(CAL_EL);   // flyt kalenderen ud, før kolonnerne tømmes
   [c1, c2, c3].forEach(c => c.innerHTML = "");
   c1.appendChild(clockCard());
+  const cc = carCard(); if (cc) c1.appendChild(cc);
   const wc = weatherCard(); if (wc) c1.appendChild(wc);
   const calCard = card(); calCard.appendChild(CAL_EL); c1.appendChild(calCard);
   calCard.classList.toggle("hidden", !calUrl);
@@ -1105,7 +1222,7 @@ function renderOverview() {
 }
 
 tick(); setInterval(tick, 10000);
-token ? start() : showSetup();
+(token || useServer()) ? start() : showSetup();
 </script>
 </body>
 </html>
